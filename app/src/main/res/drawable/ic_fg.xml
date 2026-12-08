@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="30" android:translateY="30" android:scaleX="2" android:scaleY="2">
+        <!-- Glimmer -->
+        <path android:fillColor="#F6DC94" android:pathData="M3,3h2v2h-2z"/>
+        <path android:fillColor="#F6DC94" android:pathData="M18,6h2v2h-2z"/>
+        <path android:fillColor="#F6DC94" android:pathData="M2,17h2v2h-2z"/>
+        <!-- Klinge -->
+        <path android:fillColor="#E9EEF2" android:pathData="M18,1h4v4h-2v2h-2v2h-2v2h-2v2h-2v2h-2v-4h2v-2h2v-2h2v-2h2v-2h2z"/>
+        <path android:fillColor="#AEB8C2" android:pathData="M20,3h2v2h-2v2h-2v2h-2v2h-2v2h-2v2h-2v-2h2v-2h2v-2h2v-2h2v-2h2z"/>
+        <!-- Parierstange -->
+        <path android:fillColor="#E2B54A" android:pathData="M6,12h2v2h2v2h2v2h-2v-2h-2v-2h-2z"/>
+        <path android:fillColor="#E2B54A" android:pathData="M5,13h3v3h3v3h-2v-2h-2v-2h-2z"/>
+        <!-- Griff -->
+        <path android:fillColor="#6B4F36" android:pathData="M6,17h2v2h-2v2h-2v-2h2z"/>
+        <!-- Knauf -->
+        <path android:fillColor="#E2B54A" android:pathData="M1,21h3v3h-3z"/>
+    </group>
+</vector>
