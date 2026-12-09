@@ -1,0 +1,70 @@
+/* Handy-App: Vollbild ohne Rahmen, Safe Areas (Kamera-Loch), große Touch-Ziele.
+   --sl/--sr/--st/--sb setzt die App aus den echten Display-Insets. */
+:root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
+html, body { overscroll-behavior: none; background: var(--ink); }
+:root { padding: 0 !important; }
+body { padding: 0 !important; }
+* { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input { -webkit-user-select: text; user-select: text; }
+.game { border: 0; border-radius: 0; min-height: 0; }
+
+/* Oben links: Held */
+.hud { left: calc(10px + var(--sl)); top: calc(8px + var(--st)); }
+.bars { width: clamp(150px, 24vw, 220px); }
+.bar.hp { height: 18px; } .bar.hp span { line-height: 17px; font-size: .78rem; }
+.bar.mp { height: 15px; } .bar.mp span { line-height: 14px; font-size: .72rem; }
+.tracker { padding: 6px 10px; font-size: .82rem; }
+
+/* Oben rechts: Knöpfe neben der Karte */
+.tr { right: calc(10px + var(--sr)); top: calc(8px + var(--st)); display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 8px; }
+.mini { width: 132px; height: 99px; }
+.iconrow { gap: 8px; }
+.ibtn { width: 50px; height: 50px; border-radius: 14px; font-size: .78rem; }
+.ibtn img { width: 28px; height: 28px; }
+#bChat, .online, .chatbar { display: none !important; }
+
+/* Unten: Joystick links, Kampf rechts */
+.joyhint { display: block; left: calc(36px + var(--sl)); bottom: calc(30px + var(--sb)); width: 130px; height: 130px; }
+.joy { width: 130px; height: 130px; margin: -65px 0 0 -65px; }
+.knob { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
+.actions { right: calc(12px + var(--sr)); bottom: calc(10px + var(--sb)); transform: scale(var(--as, 1)) !important; }
+.act .key { display: none; }
+.act .cost, .act .cnt { font-size: .7rem; line-height: 15px; }
+.act:active { filter: brightness(1.25); }
+.feed { left: calc(12px + var(--sl)); bottom: calc(175px + var(--sb)); }
+.interact { bottom: calc(18px + var(--sb)); padding: 13px 28px; font-size: 1.1rem; border-radius: 26px; }
+
+/* Menüs: Vollbild wie ein App-Screen */
+#sheet { padding: 0; background: var(--ink); }
+#sheet .panel { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding-left: var(--sl); padding-right: var(--sr); }
+#modal { padding: calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl)); }
+.panel-head { padding: 6px 10px; gap: 8px; }
+.tabs { gap: 6px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { min-height: 44px; padding: 10px 16px; font-size: 1rem; }
+.close { width: 46px; height: 46px; font-size: 1.1rem; }
+.panel-body { padding: 14px 16px 24px; }
+.btn { min-height: 44px; padding: 10px 16px; }
+.btn.small { min-height: 38px; }
+.sw { width: 42px; height: 42px; border-radius: 10px; }
+.swatches { gap: 8px; }
+.field input { padding: 12px 14px; font-size: 1rem; }
+.bag { gap: 6px; }
+
+/* Titelbild quer: links Logo, rechts Start */
+.title { padding: calc(12px + var(--st)) calc(16px + var(--sr)) calc(12px + var(--sb)) calc(16px + var(--sl)); }
+@media (orientation: landscape) {
+  .title-card { width: min(900px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; row-gap: 12px; align-items: center; }
+  .logo { grid-column: 1; grid-row: 1; font-size: clamp(2.4rem, 7.5vw, 4rem); }
+  #daily { grid-column: 1; grid-row: 2; }
+  #tHint { grid-column: 1; grid-row: 3; margin: 0; }
+  .title-card .field { grid-column: 2; grid-row: 1; align-self: end; }
+  #tSwatches { grid-column: 2; grid-row: 2; justify-content: center; }
+  #tStart { grid-column: 2; grid-row: 3; }
+}
+
+/* Nachträge nach Test auf 800×360 */
+.title { background: radial-gradient(ellipse at 50% 30%, rgba(30,20,14,.88), rgba(6,4,3,.97)); }
+#tSwatches .sw { width: 36px; height: 36px; }
+#tSwatches { gap: 6px; }
+.feed { left: calc(178px + var(--sl)); bottom: calc(76px + var(--sb)); max-width: min(36%, 340px); }

@@ -5,9 +5,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
 import android.view.View;
-import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -17,24 +19,30 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final int BG = Color.rgb(0x0f, 0x0b, 0x09);
     private WebView web;
+    private int insL, insT, insR, insB;
+    private boolean pageReady;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Window w = getWindow();
-        w.setStatusBarColor(BG);
-        w.setNavigationBarColor(BG);
-        w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         web = new WebView(this);
         web.setBackgroundColor(BG);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        web.setHapticFeedbackEnabled(false);
+        web.setOnLongClickListener(v -> true);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
@@ -43,11 +51,41 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                pushInsets();
+            }
         });
+
+        // Kamera-Loch / abgerundete Ecken: Abstände an das Spiel weitergeben.
+        web.setOnApplyWindowInsetsListener((v, insets) -> {
+            readInsets(insets);
+            pushInsets();
+            return insets;
+        });
+
         setContentView(web);
         hideBars();
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void readInsets(WindowInsets insets) {
+        if (Build.VERSION.SDK_INT < 28) return;
+        DisplayCutout c = insets.getDisplayCutout();
+        float d = getResources().getDisplayMetrics().density;
+        if (c == null) { insL = insT = insR = insB = 0; return; }
+        insL = Math.round(c.getSafeInsetLeft() / d);
+        insT = Math.round(c.getSafeInsetTop() / d);
+        insR = Math.round(c.getSafeInsetRight() / d);
+        insB = Math.round(c.getSafeInsetBottom() / d);
+    }
+
+    private void pushInsets() {
+        if (web == null || !pageReady) return;
+        web.evaluateJavascript("window.__appInsets&&__appInsets(" + insL + "," + insT + "," + insR + "," + insB + ")", null);
     }
 
     /** Vollbild wie ein Handyspiel: Leisten weg, Wischen vom Rand holt sie kurz zurück. */
@@ -55,6 +93,9 @@ public class MainActivity extends Activity {
     private void hideBars() {
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_FULLSCREEN);
     }
@@ -66,14 +107,21 @@ public class MainActivity extends Activity {
     }
 
     private void saveGame() {
-        // Das Spiel speichert in localStorage (save() in ui.js, sonst über visibilitychange).
-        if (web != null) web.evaluateJavascript("try{save()}catch(e){}", null);
+        if (web != null) web.evaluateJavascript("window.__appSave&&__appSave()", null);
     }
 
     @Override
     protected void onPause() {
         saveGame();
+        if (web != null) web.onPause();
         super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+        hideBars();
     }
 
     @Override
@@ -82,9 +130,16 @@ public class MainActivity extends Activity {
         if (web != null) web.saveState(out);
     }
 
+    @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        saveGame();
-        moveTaskToBack(true);
+        if (web == null) { super.onBackPressed(); return; }
+        // Erst offene Fenster im Spiel schließen, sonst App in den Hintergrund (Spielstand speichern).
+        web.evaluateJavascript("window.__appBack?__appBack():false", r -> {
+            if (!"true".equals(r)) {
+                saveGame();
+                moveTaskToBack(true);
+            }
+        });
     }
 }

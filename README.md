@@ -20,4 +20,4 @@ Updates genauso installieren, der Spielstand bleibt erhalten (alle Versionen sin
 Schlüssel `app/glimmerholm.keystore` signiert).
 
 ## Spiel ändern
-Die Dateien in `app/src/main/assets/` bearbeiten und pushen.
+Die Dateien in `app/src/main/assets/` bearbeiten und pushen. Handy-Anpassungen (Vollbild, Querformat, große Knöpfe, Kamera-Loch, Zurück-Taste, Vibration) stecken in `app.css` und `app.js`, der Rest ist das Original-Spiel.
