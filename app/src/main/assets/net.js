@@ -10,10 +10,12 @@
     user: '', pass: '',
     base: 'glimmerholm-nb2812/v1/',
     state: 'aus', // aus | verbinde | online | getrennt
+    // Online ist fertig vorbereitet, aber noch ausgeschaltet (kommt in einem späteren Update).
+    available: false,
   };
   const lsGet = k => { try { return JSON.parse(localStorage.getItem('glimmer2-' + k)); } catch (e) { return null; } };
   { const u = lsGet('neturl'); if (typeof u === 'string' && /^wss?:\/\//.test(u)) NET.url = u; }
-  NET.enabled = () => lsGet('netoff') !== true;
+  NET.enabled = () => NET.available && lsGet('netoff') !== true;
   NET.world = () => { const w = lsGet('world'); return [1, 2, 3].includes(w) ? w : 1; };
 
   const enc = new TextEncoder(), dec = new TextDecoder();

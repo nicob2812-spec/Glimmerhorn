@@ -361,7 +361,7 @@ draw = function (now) {
 const _renderSheetNet = renderSheet;
 renderSheet = function () {
   const r = _renderSheetNet.apply(this, arguments);
-  if (sheet !== 'opts' || !window.GLIMMER_NET) return r;
+  if (sheet !== 'opts' || !window.GLIMMER_NET || !window.GLIMMER_NET.available) return r;
   const body = $('sheet') && $('sheet').querySelector('.panel-body'); if (!body || body.querySelector('.netbox')) return r;
   const N = window.GLIMMER_NET, box = el('div', 'card netbox');
   const real = [...peers.values()].filter(p => !p.bot && !p.dg).length;
