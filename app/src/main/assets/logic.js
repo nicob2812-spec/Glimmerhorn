@@ -374,9 +374,9 @@ function takeDrop(d, now) {
   if (d.k === 'g') { me.gold += d.v; floatText(d.x, d.y - .6, `+${d.v} Gold`, '#f3d06a'); sfx.coin(); effects.push({ k: 'coins', x: d.x, y: d.y, t: now }); return true; }
   if (d.k === 'p') { me.potions = Math.min(99, me.potions + 1); floatText(d.x, d.y - .6, '+1 Trank', '#ff8a7a'); sfx.coin(); return true; }
   if (me.inv.length >= INV_MAX) { if (now - bagFullWarned > 4000) { toast('Deine Tasche ist voll. Verkaufe oder wirf etwas weg.'); bagFullWarned = now; } return false; }
-  me.inv.push(d.it); floatText(d.x, d.y - .6, NAMES[d.it.s][d.it.t], RCOL[d.it.r], d.it.r >= 2);
+  me.inv.push(d.it); floatText(d.x, d.y - .6, itemName(d.it), RCOL[d.it.r], d.it.r >= 2);
   if (d.it.r === 3) me.stats.legend++;
-  addSys(`Gefunden: ${NAMES[d.it.s][d.it.t]} (${RARITY[d.it.r]}).`); sfx.chest(); newLoot = true;
+  addSys(`Gefunden: ${itemName(d.it)} (${RARITY[d.it.r]}).`); sfx.chest(); newLoot = true;
   if (d.it.r >= 2) effects.push({ k: 'pillar', x: me.x, y: me.y, t: now, col: d.it.r === 3 ? '243,176,74' : '197,138,245' });
   return true;
 }

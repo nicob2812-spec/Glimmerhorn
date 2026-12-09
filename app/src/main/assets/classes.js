@@ -153,7 +153,7 @@ function craftItem(slot, up, minR, mythic = 0) {
   const it = { s: slot || rollKind(), t, r: Math.max(minR, rollRarity(.1)), q: Math.round(rnd(.5, 1) * 100) / 100 };
   if (mythic && Math.random() < mythic) it.r = 4;
   me.inv.push(it); newLoot = true; if (it.r >= 3) me.stats.legend++;
-  return `${NAMES[it.s][it.t]} (${RARITY[it.r]})`;
+  return `${itemName(it)} (${RARITY[it.r]})`;
 }
 const canCraft = r => me.gold >= r.gold && Object.entries(r.need).every(([k, n]) => (me.mat[k] || 0) >= n);
 function renderWorkbench(body) {

@@ -138,7 +138,7 @@ function renderHome() {
       body.append(el('h3', null, title));
       const row = el('div', 'row');
       if (!list.length) row.append(el('span', 'muted', 'leer'));
-      list.forEach((it, i) => { const b = el('button', 'btn small r' + it.r, `${NAMES[it.s][it.t]} · ${RARITY[it.r]}`); b.title = label; b.addEventListener('click', () => { if (to.length >= toMax) { toast('Dort ist kein Platz mehr.'); return; } to.push(list.splice(i, 1)[0]); dirty(); renderHome(); }); row.append(b); });
+      list.forEach((it, i) => { const b = el('button', 'btn small r' + it.r, `${itemName(it)} · ${RARITY[it.r]}`); b.title = label; b.addEventListener('click', () => { if (to.length >= toMax) { toast('Dort ist kein Platz mehr.'); return; } to.push(list.splice(i, 1)[0]); dirty(); renderHome(); }); row.append(b); });
       body.append(row);
     };
     col('In der Truhe (antippen: in die Tasche)', me.home.store, me.inv, INV_MAX, 'In die Tasche');

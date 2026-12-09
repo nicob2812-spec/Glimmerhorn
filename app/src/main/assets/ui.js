@@ -21,6 +21,7 @@ function draw(now) {
     else if (!world && GWALL.has(gAt(x, y - 1))) { const gr = ctx.createLinearGradient(0, Y, 0, Y + 10 * z); gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(X, Y, s + 1, 10 * z); }
   }
   if (window.afterGround) afterGround(cam, now, x0, y0, x1, y1, world);
+  if (window.afterGround2) afterGround2(cam, now);
   for (const e of effects) if (e.k === 'dust') { const age = (now - e.t) / 400; if (age > 1) continue; ctx.fillStyle = `rgba(200,180,140,${.5 * (1 - age)})`; ctx.beginPath(); ctx.arc(e.x * s - cam.cx - 3 * z, e.y * s - cam.cy - age * 4, (2 + age * 4) * z, 0, Math.PI * 2); ctx.fill(); }
   for (const d of drops) {
     const X = d.x * s - cam.cx, Y = d.y * s - cam.cy, bob = Math.sin(now / 250 + d.x) * 2;
@@ -69,7 +70,7 @@ function draw(now) {
         const sh = Math.sin(t0 * 1.3 + it.x * .7 + it.ty * .3) * (raining() ? .06 : .03), bx = X + sp.ox * z + sp.c.width * z / 2, by = Y + sp.oy * z + sp.c.height * z;
         ctx.save(); ctx.translate(bx, by); ctx.transform(1, 0, sh, 1, 0, 0); ctx.drawImage(sp.c, -sp.c.width * z / 2, -sp.c.height * z, sp.c.width * z, sp.c.height * z); ctx.restore();
       } else ctx.drawImage(sp.c, X + sp.ox * z, Y + sp.oy * z, sp.c.width * z, sp.c.height * z);
-      if (it.o === O.CAVE) { const d = DUNGEONS.find(dd => dd.x === it.x && dd.y === it.ty); if (d) heads.push({ X: X + s / 2, Y: Y + 30 * z, label: d.name, sign: true, z }); }
+      if (DUNGEON_ENT.has(it.o)) { const d = DUNGEONS.find(dd => dd.x === it.x && dd.y === it.ty); if (d) heads.push({ X: X + s / 2, Y: Y + 30 * z, label: d.name, sign: true, z }); }
     }
     else if (it.k === 'c') drawChest(it.c, it.c.x * s - cam.cx, it.c.y * s - cam.cy, z, !chestReady(it.c));
     else if (it.k === 'n') { const X = it.n.x * s - cam.cx, Y = it.n.y * s - cam.cy; drawNpc(it.n, X, Y, z, now); heads.push({ X, Y, label: it.n.name, npc: true, id: 'n' + it.n.id, z }); }
@@ -344,7 +345,7 @@ function renderSheet() {
 function statLines(it) { const st = itemStats(it), out = []; for (const [k, n, suf] of [['atk', 'Angriff', ''], ['def', 'Rüstung', ''], ['hp', 'Leben', ''], ['mp', 'Mana', ''], ['spell', 'Zauberschaden', ' %'], ['crit', 'Krit-Chance', ' %'], ['spd', 'Tempo', ' %']]) if (st[k]) out.push([n, st[k], k, suf]); return out; }
 function slotBtn(it, selected, label) {
   const b = el('button', 'slot' + (it ? ' r' + it.r : '') + (selected ? ' sel' : ''));
-  if (it) { const im = el('img'); im.src = icon(it.s, it.t); im.alt = ''; b.append(im); b.setAttribute('aria-label', `${NAMES[it.s][it.t]}, ${RARITY[it.r]}`); }
+  if (it) { const im = el('img'); im.src = icon(it.s, it.t); im.alt = ''; b.append(im); b.setAttribute('aria-label', `${itemName(it)}, ${RARITY[it.r]}`); }
   if (label) b.append(el('span', null, label));
   return b;
 }
@@ -361,7 +362,7 @@ function renderBag(body) {
   const it = sel ? (sel.where === 'eq' ? me.eq[sel.k] : me.inv[sel.i]) : null;
   if (!it) det.append(el('p', 'muted', 'Tippe ein Teil an, um es anzusehen und anzulegen. Verkaufen kannst du bei Händlerin Mira, veredeln bei Schmied Borin.'));
   else {
-    det.append(el('div', 'nmx rt' + it.r, NAMES[it.s][it.t]), el('div', 'rt' + it.r, `${RARITY[it.r]} · ${SLOT_NAMES[it.s]} · Stufe ${it.t + 1}`));
+    det.append(el('div', 'nmx rt' + it.r, itemName(it)), el('div', 'rt' + it.r, `${RARITY[it.r]} · ${SLOT_NAMES[it.s]} · Stufe ${it.t + 1}`));
     const cur = sel.where === 'inv' ? me.eq[targetSlot(it)] : null, curSt = cur ? itemStats(cur) : {};
     for (const [name, v, key, suf] of statLines(it)) { const row = el('div', null, `${name} ${v}${suf || ''}`); if (sel.where === 'inv') { const diff = v - (curSt[key] || 0); if (diff) row.append(el('span', diff > 0 ? 'up' : 'down', `  (${diff > 0 ? '+' : ''}${diff})`)); } det.append(row); }
     if (sel.where === 'inv') {
@@ -506,7 +507,7 @@ function renderModal() {
     me.inv.forEach((it, i) => {
       const row = el('div', 'sell-row'), im = el('img'); im.src = icon(it.s, it.t); im.alt = '';
       const b = el('button', 'btn small', `${itemValue(it)} Gold`); b.addEventListener('click', () => { me.gold += itemValue(it); me.inv.splice(i, 1); sel = null; sfx.coin(); renderModal(); dirty(); });
-      row.append(im, el('span', 'rt' + it.r, `${NAMES[it.s][it.t]} · ${RARITY[it.r]}`), b); body.append(row);
+      row.append(im, el('span', 'rt' + it.r, `${itemName(it)} · ${RARITY[it.r]}`), b); body.append(row);
     });
     if (me.inv.some(it => it.r === 0)) {
       const all = el('button', 'btn', 'Alles Gewöhnliche verkaufen');
@@ -519,11 +520,11 @@ function renderModal() {
       const it = me.eq[k]; if (!it) continue;
       const row = el('div', 'card spell'), im = el('img'); im.src = icon(it.s, it.t); im.alt = '';
       const info = el('div'); info.style.display = 'grid'; info.style.gap = '6px';
-      info.append(el('div', 'rt' + it.r, `${NAMES[it.s][it.t]} · ${RARITY[it.r]}`), el('div', 'muted', statLines(it).map(l => `${l[0]} ${l[1]}${l[3] || ''}`).join(' · ')));
+      info.append(el('div', 'rt' + it.r, `${itemName(it)} · ${RARITY[it.r]}`), el('div', 'muted', statLines(it).map(l => `${l[0]} ${l[1]}${l[3] || ''}`).join(' · ')));
       const btns = el('div', 'row');
       if (it.r < 4) { const c = smithCost(it, 'r'), b = el('button', 'btn small gold', `Veredeln zu ${RARITY[it.r + 1]} · ${c} Gold`); b.disabled = me.gold < c; b.addEventListener('click', () => { if (me.gold < c) return; me.gold -= c; it.r++; it.q = Math.max(it.q, Math.round(Math.random() * 100) / 100); afterSmith(); }); btns.append(b); }
       const maxT = clamp(Math.floor(ST.lvl / 3), 0, 6);
-      if (it.t < 6) { const c = smithCost(it, 't'), b = el('button', 'btn small', `Neu schmieden: ${NAMES[it.s][it.t + 1]} · ${c} Gold`); b.disabled = me.gold < c || it.t >= maxT; b.addEventListener('click', () => { if (me.gold < c || it.t >= maxT) return; me.gold -= c; it.t++; afterSmith(); }); btns.append(b); if (it.t >= maxT) info.append(el('div', 'muted', `Neu schmieden geht ab Stufe ${(it.t + 1) * 3}.`)); }
+      if (it.t < 6) { const c = smithCost(it, 't'), b = el('button', 'btn small', `Neu schmieden: ${it.u ? itemName(it) : NAMES[it.s][it.t + 1]} · ${c} Gold`); b.disabled = me.gold < c || it.t >= maxT; b.addEventListener('click', () => { if (me.gold < c || it.t >= maxT) return; me.gold -= c; it.t++; afterSmith(); }); btns.append(b); if (it.t >= maxT) info.append(el('div', 'muted', `Neu schmieden geht ab Stufe ${(it.t + 1) * 3}.`)); }
       info.append(btns); row.append(im, info); body.append(row);
     }
   }
@@ -619,7 +620,7 @@ document.querySelectorAll('[data-emote]').forEach(b => b.addEventListener('click
 
 // ================= Speichern =================
 let saveTimer = 0, lastSaved = '', lastHall = '';
-function saveData() { return { v: 4, nick: me.nick, color: me.color, xp: me.xp, gold: me.gold, potions: me.potions, kills: me.kills, inv: me.inv, eq: me.eq, quest: me.quest, chests: me.chests, zones: me.zones, camp: me.camp, pet: me.pet, horse: me.horse, tal: me.tal, ach: me.ach, daily: me.daily, stats: me.stats, dclear: me.dclear, towns: me.towns, guild: me.guild, ah: me.ah, wb: me.wb, cls: me.cls, sk: me.sk, mat: me.mat, abyss: me.abyss, story: me.story, sn: me.sn, dq: me.dq, petType: me.petType, pets: me.pets, crafted: me.crafted, mpots: me.mpots, pvp: me.pvp, pvpL: me.pvpL, home: me.home, furn: me.furn, rod: me.rod, fish: me.fish, fishN: me.fishN, food: me.food, mount: me.mount, mounts: me.mounts, snow: me.snow, candy: me.candy, wbk: me.wbk }; }
+function saveData() { return { v: 4, nick: me.nick, color: me.color, xp: me.xp, gold: me.gold, potions: me.potions, kills: me.kills, inv: me.inv, eq: me.eq, quest: me.quest, chests: me.chests, zones: me.zones, camp: me.camp, pet: me.pet, horse: me.horse, tal: me.tal, ach: me.ach, daily: me.daily, stats: me.stats, dclear: me.dclear, towns: me.towns, guild: me.guild, ah: me.ah, wb: me.wb, cls: me.cls, sk: me.sk, mat: me.mat, abyss: me.abyss, story: me.story, sn: me.sn, dq: me.dq, petType: me.petType, pets: me.pets, crafted: me.crafted, mpots: me.mpots, pvp: me.pvp, pvpL: me.pvpL, home: me.home, furn: me.furn, rod: me.rod, fish: me.fish, fishN: me.fishN, food: me.food, mount: me.mount, mounts: me.mounts, snow: me.snow, candy: me.candy, wbk: me.wbk, side: me.side, uq: me.uq }; }
 function dirty() { checkAch(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 2500); if (sheet && sheet !== 'map' && sheet !== 'opts') renderSheet(); }
 async function save() {
   const data = saveData(), k = JSON.stringify(data);

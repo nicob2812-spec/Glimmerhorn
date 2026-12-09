@@ -162,3 +162,5 @@ input[type=range] { width: 100%; accent-color: var(--gold); height: 32px; }
 #sheet .stat small { font-size: .6rem; letter-spacing: .03em; }
 #sheet .stat b { font-size: .95rem; }
 #sheet .eq .slot img.ghost { opacity: .18; filter: grayscale(1); }
+#pzst { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 74px); transform: translateX(-50%); background: rgba(20,12,34,.82); color: #e8d0ff; border: 1px solid rgba(200,160,255,.5); border-radius: 10px; padding: 4px 12px; font: 700 14px "Pixelify Sans", monospace; pointer-events: none; z-index: 5; }
+.card .sq { margin: 3px 0; font-size: .92rem; }

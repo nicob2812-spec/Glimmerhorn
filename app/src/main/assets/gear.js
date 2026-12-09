@@ -29,10 +29,10 @@ renderModal = function () {
   st.list.forEach(o => {
     if (o.sold || !validItem(o.it)) return;
     const it = o.it, b = el('button', 'shop-item gear'), im = el('img'); im.src = icon(it.s, it.t); im.alt = '';
-    const top = el('b', 'rt' + it.r); top.append(im, document.createTextNode(' ' + NAMES[it.s][it.t]));
+    const top = el('b', 'rt' + it.r); top.append(im, document.createTextNode(' ' + itemName(it)));
     b.append(top, el('small', 'muted', `${SLOT_NAMES[it.s]} · ${RARITY[it.r]} · ${statLines(it).map(l => `${l[0]} ${l[1]}${l[3] || ''}`).join(', ')}`), el('span', null, o.p + ' Gold'));
     b.disabled = me.gold < o.p || me.inv.length >= INV_MAX;
-    b.addEventListener('click', () => { if (me.gold < o.p || me.inv.length >= INV_MAX) return; me.gold -= o.p; o.sold = true; local.set('gearShop', st); me.inv.push(it); newLoot = true; sfx.coin(); toast(`${NAMES[it.s][it.t]} gekauft. Anlegen in der Tasche.`); renderModal(); dirty(); });
+    b.addEventListener('click', () => { if (me.gold < o.p || me.inv.length >= INV_MAX) return; me.gold -= o.p; o.sold = true; local.set('gearShop', st); me.inv.push(it); newLoot = true; sfx.coin(); toast(`${itemName(it)} gekauft. Anlegen in der Tasche.`); renderModal(); dirty(); });
     grid.append(b);
   });
   if (!grid.children.length) grid.append(el('p', 'muted', 'Heute ist alles verkauft. Morgen gibt es neue Ware.'));

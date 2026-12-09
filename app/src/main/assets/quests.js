@@ -31,7 +31,7 @@ drawNpc = function (n, X, Y, z, now) {
     story: { col: '#4a2d6e', hair: '#f4f4f4', robe: true, face: 1 } }[n.kind];
   if (look) drawPeasant(X, Y, z, look, now); else _drawNpcQ.apply(this, arguments);
   const st = STORY[me.story];
-  if (st && st.npc === n.id && !(st.kill && me.sn < st.n) && !(st.floor && me.abyss < st.floor)) {
+  if (st && st.npc === n.id && !(st.kill && me.sn < st.n) && !(st.floor && me.abyss < st.floor) && !(st.dclear != null && !(me.dclear & (1 << st.dclear)))) {
     const b = Math.sin(now / 200) * 3 * z; ctx.font = `700 ${22 * z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center';
     ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 4; ctx.strokeText('!', X, Y - 78 * z + b); ctx.fillStyle = '#ffd23a'; ctx.fillText('!', X, Y - 78 * z + b);
   }

@@ -467,7 +467,7 @@ const G2A = (() => {
   // Monster: Körper im Puffer, Leiste/Name/Effekte danach normal darüber
   const _m = drawMonster;
   drawMonster = function (m, X, Y, z, now) {
-    if (G2A.skip() || m.t >= 13 || BOSS(m.t) || m.t === 6 || (scene === 'dungeon' && dungeon && dungeon.def && dungeon.def.spook && m.t === 8)) return _m.apply(this, arguments);
+    if (G2A.skip() || (m.t >= 13 && m.t < 16) || BOSS(m.t) || m.t === 6 || (scene === 'dungeon' && dungeon && dungeon.def && dungeon.def.spook && m.t === 8)) return _m.apply(this, arguments);
     const elite = !!m.elite, sc = elite ? 1.25 : 1, frozen = m.frozenUntil && now < m.frozenUntil || m.frozen;
     if (frozen) return _m.apply(this, arguments);
     if (elite) { ctx.save(); ctx.globalAlpha = .35 + .15 * Math.sin(now / 200); ell(ctx, X, Y - 6 * z, 18 * z, 12 * z, '#ffd23a'); ctx.restore(); }

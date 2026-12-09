@@ -359,7 +359,8 @@ const RARITY = ['Gewöhnlich', 'Selten', 'Episch', 'Legendär', 'Mythisch'];
 const RCOL = ['#e8e8e8', '#5aa8ff', '#c58af5', '#f3b04a', '#ff5c7a'];
 const RM = [1, 1.3, 1.7, 2.3, 3];
 const INV_MAX = 24;
-function itemStats(it) {
+function itemStats(it) { const s = baseItemStats(it); const u = it.u && UNIQUES[it.u]; if (u) for (const k in u.b) s[k] = (s[k] || 0) + u.b[k]; return s; }
+function baseItemStats(it) {
   const m = RM[it.r] * (.9 + .2 * it.q), t = it.t, R = v => Math.round(v * m);
   switch (it.s) {
     case 'w': return { atk: R(4 + t * 6) };
@@ -377,9 +378,21 @@ function itemStats(it) {
 }
 const itemScore = it => { const s = itemStats(it); return (s.atk || 0) * 3 + (s.def || 0) * 2 + (s.hp || 0) * .4 + (s.mp || 0) * .3 + (s.spell || 0) * 2 + (s.crit || 0) * 3 + (s.spd || 0) * 2; };
 const itemValue = it => Math.round((5 + it.t * 12) * [1, 2, 4, 10, 25][it.r]);
+// Einzigartige Gegenstände (Boss-Beute) mit eigenem Namen und Zusatzwerten
+const UNIQUES = {
+  kraehe: { s: 'w', name: 'Krähenschnabel', b: { crit: 6, spd: 4 } },
+  ysra: { s: 'h', name: 'Krone der Frostkönigin', b: { mp: 40, spell: 10 } },
+  ssaroth: { s: 'r', name: 'Ring des Schlangenpriesters', b: { atk: 14, crit: 4 } },
+  vandor: { s: 'c', name: 'Sternenmantel des Vandor', b: { spell: 18, mp: 60, hp: 80 } },
+  runa: { s: 'f', name: 'Runas Pirschstiefel', b: { spd: 8 } },
+  liora: { s: 'n', name: 'Amulett der Vorzeit', b: { hp: 60, spell: 6 } },
+  brakk: { s: 'g', name: 'Brakks Faustkeil', b: { atk: 10, crit: 5 } },
+  elva: { s: 'r', name: 'Elvas Sternenring', b: { mp: 30, spell: 8 } },
+};
+const itemName = it => (it && it.u && UNIQUES[it.u]) ? UNIQUES[it.u].name : NAMES[it.s][it.t];
 function validItem(it) {
   return it && typeof it === 'object' && ITEM_KINDS.includes(it.s) && Number.isInteger(it.t) && it.t >= 0 && it.t <= 6 &&
-    Number.isInteger(it.r) && it.r >= 0 && it.r <= 4 && typeof it.q === 'number' && it.q >= 0 && it.q <= 1;
+    Number.isInteger(it.r) && it.r >= 0 && it.r <= 4 && typeof it.q === 'number' && it.q >= 0 && it.q <= 1 && (it.u == null || (UNIQUES[it.u] && UNIQUES[it.u].s === it.s));
 }
 function rollRarity(bonus) { const r = Math.random() - bonus; return r < .004 ? 4 : r < .02 ? 3 : r < .12 ? 2 : r < .4 ? 1 : 0; }
 const KIND_W = { w: 14, a: 12, s: 9, h: 10, l: 10, f: 9, g: 9, c: 8, n: 8, r: 11 };
@@ -405,7 +418,7 @@ const me = {
   nick: 'Ritter' + Math.floor(100 + Math.random() * 900), color: COLORS[Math.floor(Math.random() * COLORS.length)],
   xp: 0, gold: 20, potions: 3, kills: 0,
   inv: [], eq: { w: { s: 'w', t: 0, r: 0, q: .5 }, a: { s: 'a', t: 0, r: 0, q: .5 }, s: { s: 's', t: 0, r: 0, q: .5 } },
-  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, cls: null, sk: {}, mat: {}, abyss: 0, story: 0, sn: 0, dq: null, petType: 'fuchs', pets: ['fuchs'], crafted: 0, mpots: 2, pvp: 0, pvpL: 0, home: null, furn: {}, rod: false, fish: {}, fishN: 0, food: null, mount: 'braun', mounts: ['braun'], snow: 0, candy: 0, wbk: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
+  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, cls: null, sk: {}, mat: {}, abyss: 0, story: 0, sn: 0, dq: null, petType: 'fuchs', pets: ['fuchs'], crafted: 0, mpots: 2, pvp: 0, pvpL: 0, home: null, furn: {}, side: {}, uq: 0, rod: false, fish: {}, fishN: 0, food: null, mount: 'braun', mounts: ['braun'], snow: 0, candy: 0, wbk: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
   stats: { chests: 0, champs: 0, dragon: 0, legend: 0, dungeons: 0 },
   hp: 60, mp: 40, dead: false, swing: 0, swingAt: -1e9, buffUntil: 0, hotUntil: 0, dashUntil: 0, invulnUntil: 0, dashX: 0, dashY: 0, whirlAt: -1e9,
 };
@@ -449,6 +462,8 @@ function applySave(s) {
   if (s.food && typeof s.food.id === 'string' && Number.isFinite(s.food.until)) me.food = { id: s.food.id.slice(0, 16), until: s.food.until };
   if (Array.isArray(s.mounts)) me.mounts = [...new Set(['braun', ...s.mounts.filter(x => typeof x === 'string' && /^[a-z]{1,16}$/.test(x))])];
   if (typeof s.mount === 'string' && me.mounts.includes(s.mount)) me.mount = s.mount;
+  if (s.side && typeof s.side === 'object' && !Array.isArray(s.side)) for (const [k, v] of Object.entries(s.side)) if (/^[a-z0-9_]{1,24}$/.test(k) && v && Number.isInteger(v.s) && v.s >= 0 && v.s < 20) me.side[k] = { s: v.s, c: Number.isFinite(v.c) ? Math.max(0, v.c | 0) : 0, v: Number.isFinite(v.v) ? v.v | 0 : 0, on: v.on ? 1 : 0 };
+  if (Number.isInteger(s.uq)) me.uq = s.uq;
   if (s.dq && typeof s.dq.d === 'string' && Array.isArray(s.dq.list)) me.dq = s.dq;
   if (Array.isArray(s.pets)) me.pets = s.pets.filter(p => typeof p === 'string').slice(0, 8);
   if (typeof s.petType === 'string') me.petType = s.petType;

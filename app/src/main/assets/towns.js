@@ -123,14 +123,14 @@ function renderAuction() {
   for (const o of st.list) {
     const b = el('button', 'shop-item'), im = el('img'); im.src = icon(o.it.s, o.it.t); im.alt = ''; im.style.width = '32px'; im.style.imageRendering = 'pixelated';
     const stats = statLines(o.it).map(l => `${l[0]} ${l[1]}`).join(' · ');
-    b.append(im, el('b', 'rt' + o.it.r, NAMES[o.it.s][o.it.t]), el('small', 'muted', `${RARITY[o.it.r]} · ${stats} · von ${o.seller}`), el('span', null, o.sold ? 'Verkauft' : o.p + ' Gold'));
+    b.append(im, el('b', 'rt' + o.it.r, itemName(o.it)), el('small', 'muted', `${RARITY[o.it.r]} · ${stats} · von ${o.seller}`), el('span', null, o.sold ? 'Verkauft' : o.p + ' Gold'));
     b.disabled = o.sold || me.gold < o.p || me.inv.length >= INV_MAX;
-    b.addEventListener('click', () => { if (b.disabled) return; me.gold -= o.p; o.sold = true; me.inv.push(o.it); newLoot = true; local.set('ahOffers', st); sfx.coin(); toast(`Gekauft: ${NAMES[o.it.s][o.it.t]}`); renderModal(); dirty(); });
+    b.addEventListener('click', () => { if (b.disabled) return; me.gold -= o.p; o.sold = true; me.inv.push(o.it); newLoot = true; local.set('ahOffers', st); sfx.coin(); toast(`Gekauft: ${itemName(o.it)}`); renderModal(); dirty(); });
     grid.append(b);
   }
   body.append(grid, el('h3', null, 'Deine Auktionen'));
   if (!me.ah.length) body.append(el('p', 'muted', 'Du hast gerade nichts im Angebot.'));
-  for (const a of me.ah) { const row = el('div', 'sell-row'), im = el('img'); im.src = icon(a.it.s, a.it.t); im.alt = ''; row.append(im, el('span', 'rt' + a.it.r, `${NAMES[a.it.s][a.it.t]} · ${a.p} Gold`), el('span', 'muted', 'läuft')); body.append(row); }
+  for (const a of me.ah) { const row = el('div', 'sell-row'), im = el('img'); im.src = icon(a.it.s, a.it.t); im.alt = ''; row.append(im, el('span', 'rt' + a.it.r, `${itemName(a.it)} · ${a.p} Gold`), el('span', 'muted', 'läuft')); body.append(row); }
   body.append(el('h3', null, 'Etwas einstellen'));
   if (!me.inv.length) body.append(el('p', 'muted', 'Deine Tasche ist leer.'));
   else if (me.ah.length >= 6) body.append(el('p', 'muted', 'Du kannst höchstens 6 Sachen gleichzeitig anbieten.'));
@@ -142,7 +142,7 @@ function renderAuction() {
       b.addEventListener('click', () => { me.inv.splice(i, 1); sel = null; me.ah.push({ it, p, at: Date.now() + rint(minS, maxS) * 1000, ok: Math.random() < chance }); sfx.coin(); toast('Eingestellt!'); renderModal(); dirty(); });
       btns.append(b);
     }
-    row.append(im, el('span', 'rt' + it.r, `${NAMES[it.s][it.t]} · Händlerwert ${v}`), btns); body.append(row);
+    row.append(im, el('span', 'rt' + it.r, `${itemName(it)} · Händlerwert ${v}`), btns); body.append(row);
   });
 }
 function ahTick() {
@@ -150,8 +150,8 @@ function ahTick() {
   me.ah = me.ah.filter(a => {
     if (now < a.at) return true;
     changed = true;
-    if (a.ok) { me.gold += a.p; toast(`Auktion verkauft: ${NAMES[a.it.s][a.it.t]} für ${a.p} Gold an ${pick(BOT_NAMES)}`); sfx.coin(); return false; }
-    if (me.inv.length < INV_MAX) { me.inv.push(a.it); addSys(`Niemand wollte ${NAMES[a.it.s][a.it.t]} kaufen. Es liegt wieder in deiner Tasche.`); return false; }
+    if (a.ok) { me.gold += a.p; toast(`Auktion verkauft: ${itemName(a.it)} für ${a.p} Gold an ${pick(BOT_NAMES)}`); sfx.coin(); return false; }
+    if (me.inv.length < INV_MAX) { me.inv.push(a.it); addSys(`Niemand wollte ${itemName(a.it)} kaufen. Es liegt wieder in deiner Tasche.`); return false; }
     a.at = now + 60000; return true;
   });
   if (changed) { dirty(); if (modal === 'auction') renderModal(); }
