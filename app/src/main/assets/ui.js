@@ -56,8 +56,9 @@ function draw(now) {
     for (const [peer, p] of peers) { if (p.dg) continue; list.push({ y: p.y, k: 'p', p, id: peer }); if (p.pet) list.push({ y: p.py, k: 'pf', p }); }
   }
   for (const c of critters) list.push({ y: c.y, k: 'cr', c });
+  if (window.extraEnts) window.extraEnts(list, x0, y0, x1, y1, world);
   for (const m of viewMonsters()) { const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; if (X > -160 && Y > -200 && X < vw + 160 && Y < vh + 80) list.push({ y: m.y, k: 'm', m }); }
-  if (me.pet) list.push({ y: pet.y, k: 'pet' });
+  if (me.pet && !(window.monFollow && window.monFollow())) list.push({ y: pet.y, k: 'pet' });
   list.push({ y: me.y, k: 'me' });
   list.sort((a, b) => a.y - b.y);
   const heads = [];
@@ -77,6 +78,7 @@ function draw(now) {
     else if (it.k === 'v') { const X = it.v.x * s - cam.cx, Y = it.v.y * s - cam.cy; drawPeasant(X, Y, z, it.v, now); heads.push({ X, Y, label: it.v.name, villager: true, id: 'v' + it.v.name, z }); }
     else if (it.k === 'cr') drawCritter(it.c, it.c.x * s - cam.cx, it.c.y * s - cam.cy, z, now);
     else if (it.k === 'm') drawMonster(it.m, it.m.x * s - cam.cx, it.m.y * s - cam.cy, z, now);
+    else if (it.k === 'x') { const hh = it.draw(s, cam, z, now); if (hh) heads.push(hh); }
     else if (it.k === 'pet') drawFox(pet.x * s - cam.cx, pet.y * s - cam.cy, z, pet.face, pet.moving, now);
     else if (it.k === 'pf') drawFox(it.p.px * s - cam.cx, it.p.py * s - cam.cy, z, it.p.pface || 1, it.p.pmoving, now);
     else if (it.k === 'p') {

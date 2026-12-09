@@ -511,13 +511,13 @@ function dungeonTick(dt, now) {
 
 // ================= Begleiter =================
 function petTick(dt, now) {
-  if (!me.pet) return;
+  if (!me.pet && !(window.monFollow && window.monFollow())) return;
   const behind = FACE[me.dir], tx = me.x - behind[0] * 1.1 + (behind[1] ? .8 : 0), ty = me.y - behind[1] * 1.1;
   let gx = tx, gy = ty;
   const foe = now - pet.atkAt > 1300 ? nearestMonster(3.5, pet.x, pet.y) : null;
   if (foe && Math.hypot(foe.x - me.x, foe.y - me.y) < 6) {
     gx = foe.x - .7 * Math.sign(foe.x - pet.x || 1); gy = foe.y;
-    if (Math.hypot(foe.x - pet.x, foe.y - pet.y) < 1.1) { pet.atkAt = now; dealDamage(foe, .3 * CB.petM, { noCrit: true, col: '#ffb070', freeze: CB.petFreeze && Math.random() < .25 }); }
+    if (Math.hypot(foe.x - pet.x, foe.y - pet.y) < 1.1) { pet.atkAt = now; const pw = window.petPow ? window.petPow() : .3 * CB.petM; if (pw > 0) dealDamage(foe, pw, { noCrit: true, col: '#ffb070', freeze: CB.petFreeze && Math.random() < .25 }); }
   }
   const dx = gx - pet.x, dy = gy - pet.y, d = Math.hypot(dx, dy);
   if (d > 9) { pet.x = me.x; pet.y = me.y; }
