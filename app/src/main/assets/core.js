@@ -361,7 +361,7 @@ const me = {
   nick: 'Ritter' + Math.floor(100 + Math.random() * 900), color: COLORS[Math.floor(Math.random() * COLORS.length)],
   xp: 0, gold: 20, potions: 3, kills: 0,
   inv: [], eq: { w: { s: 'w', t: 0, r: 0, q: .5 }, a: { s: 'a', t: 0, r: 0, q: .5 }, s: { s: 's', t: 0, r: 0, q: .5 } },
-  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, cls: null, sk: {}, mat: {}, abyss: 0, story: 0, sn: 0, dq: null, petType: 'fuchs', pets: ['fuchs'], crafted: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
+  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, cls: null, sk: {}, mat: {}, abyss: 0, story: 0, sn: 0, dq: null, petType: 'fuchs', pets: ['fuchs'], crafted: 0, mpots: 2, pvp: 0, pvpL: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
   stats: { chests: 0, champs: 0, dragon: 0, legend: 0, dungeons: 0 },
   hp: 60, mp: 40, dead: false, swing: 0, swingAt: -1e9, buffUntil: 0, hotUntil: 0, dashUntil: 0, invulnUntil: 0, dashX: 0, dashY: 0, whirlAt: -1e9,
 };
@@ -390,7 +390,8 @@ function applySave(s) {
   if (['krieger', 'magier', 'jaeger'].includes(s.cls)) me.cls = s.cls;
   if (s.sk && typeof s.sk === 'object') { me.sk = {}; for (const k in s.sk) if (Number.isInteger(s.sk[k])) me.sk[k] = clamp(s.sk[k], 0, 3); }
   if (s.mat && typeof s.mat === 'object') { me.mat = {}; for (const k in s.mat) if (Number.isInteger(s.mat[k])) me.mat[k] = clamp(s.mat[k], 0, 999); }
-  for (const k of ['abyss', 'story', 'sn', 'crafted']) if (Number.isInteger(s[k])) me[k] = Math.max(0, s[k]);
+  for (const k of ['abyss', 'story', 'sn', 'crafted', 'pvp', 'pvpL']) if (Number.isInteger(s[k])) me[k] = Math.max(0, s[k]);
+  if (Number.isInteger(s.mpots)) me.mpots = clamp(s.mpots, 0, 99);
   if (s.dq && typeof s.dq.d === 'string' && Array.isArray(s.dq.list)) me.dq = s.dq;
   if (Array.isArray(s.pets)) me.pets = s.pets.filter(p => typeof p === 'string').slice(0, 8);
   if (typeof s.petType === 'string') me.petType = s.petType;

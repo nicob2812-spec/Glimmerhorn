@@ -122,3 +122,12 @@ input[type=range] { width: 100%; accent-color: var(--gold); height: 32px; }
 .game.lefty .joyhint { left: auto; right: calc(36px + var(--sr)); }
 .game.gfxlow .vignette { display: none; }
 .game.lefty .feed { left: auto; right: calc(10px + var(--sr)); top: calc(136px + var(--st)); text-align: right; }
+
+/* ---- v1.0.6: Manatrank, Kartenlegende, Duell ---- */
+.act.mpot { left: -46px; top: 98px; }
+.act.mpot img.blue { filter: hue-rotate(200deg) saturate(1.4); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; color: var(--muted, #c9b79c); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+.dlg.duel { align-items: center; background: rgba(0,0,0,.35); }
+.dlg.duel .row { justify-content: flex-end; }
