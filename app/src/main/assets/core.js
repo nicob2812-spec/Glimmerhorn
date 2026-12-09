@@ -256,6 +256,8 @@ const MT = [
   { name: 'Höhlenspinne', pl: 'Höhlenspinnen', hp: 55, dmg: 8, spd: 3.6, aggro: 5.5, reach: .9, cd: 1000, xp: 20, respawn: 1e12, gold: [3, 8], loot: .2, tier: 1, leash: 12, top: 16 },
   { name: 'Spinnenkönigin', pl: 'Spinnenköniginnen', hp: 700, dmg: 18, spd: 2.6, aggro: 8, reach: 1.5, cd: 1200, xp: 380, respawn: 1e12, gold: [80, 140], loot: 1, tier: 2, leash: 16, top: 46, boss: true },
   { name: 'Sturmtitan', pl: 'Sturmtitanen', hp: 14000, dmg: 36, spd: 1.8, aggro: 9, reach: 2.0, cd: 1500, xp: 2500, respawn: 1e12, gold: [400, 700], loot: 1, tier: 4, leash: 20, top: 80, boss: true },
+  { name: 'Sandkaiserin', pl: 'Sandkaiserinnen', hp: 9000, dmg: 30, spd: 2.4, aggro: 9, reach: 1.9, cd: 1300, xp: 1800, respawn: 1e12, gold: [300, 500], loot: 1, tier: 4, leash: 18, top: 62, boss: true },
+  { name: 'Moorfürst Grimmbauch', pl: 'Moorfürsten', hp: 11000, dmg: 33, spd: 1.7, aggro: 9, reach: 2.1, cd: 1600, xp: 2100, respawn: 1e12, gold: [350, 600], loot: 1, tier: 4, leash: 18, top: 66, boss: true },
 ];
 const BOSS = t => !!MT[t].boss;
 const spawns = [];
@@ -276,6 +278,22 @@ spawns.push({ x: LAIR.x + .5, y: LAIR.y + .5, t: 6 });
 const WB_FIELD = { x: CX + 20, y: CY - 12 };
 for (let y = WB_FIELD.y - 5; y <= WB_FIELD.y + 5; y++) for (let x = WB_FIELD.x - 6; x <= WB_FIELD.x + 6; x++) if (inB(x, y) && Math.hypot((x - WB_FIELD.x) / 1.2, y - WB_FIELD.y) <= 5) { const i = idx(x, y); if (ground[i] !== G.PATH && ground[i] !== G.BRIDGE) ground[i] = h2(x, y, 3) > .6 ? G.DIRT : G.GRASS; obj[i] = O.NONE; }
 const WB_SP = spawns.length; spawns.push({ x: WB_FIELD.x + .5, y: WB_FIELD.y + .5, t: 13 });
+// Weitere Weltbosse (App-Ausbau 4): je ein Feld mitten in Wüste und Sumpf
+function bossField(b) {
+  let sx = 0, sy = 0, n = 0;
+  for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) if (biome[idx(x, y)] === b) { sx += x; sy += y; n++; }
+  if (!n) return null;
+  const cx = sx / n, cy = sy / n; let best = null, bd = 1e9;
+  for (let y = 6; y < H - 6; y++) for (let x = 6; x < W - 6; x++) {
+    if (biome[idx(x, y)] !== b || !walkable(x, y) || nearPOI(x, y, 13) || Math.hypot(x - CX, y - CY) < 24) continue;
+    let open = 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (inB(x + dx, y + dy) && !GBLOCK.has(ground[idx(x + dx, y + dy)])) open++;
+    const d = Math.hypot(x - cx, y - cy) - open * .6; if (open >= 40 && d < bd) { bd = d; best = { x, y }; }
+  }
+  if (!best) return null;
+  for (let y = best.y - 4; y <= best.y + 4; y++) for (let x = best.x - 5; x <= best.x + 5; x++) if (inB(x, y) && Math.hypot((x - best.x) / 1.2, y - best.y) <= 4 && !GBLOCK.has(ground[idx(x, y)])) obj[idx(x, y)] = O.NONE;
+  return best;
+}
+const WB2 = [[BI.DESERT, 14, 'in der Wüste'], [BI.SWAMP, 15, 'im Sumpf']].map(([b, t, where]) => { const f = bossField(b); if (!f) return null; const sp = spawns.length; spawns.push({ x: f.x + .5, y: f.y + .5, t }); return { t, sp, x: f.x, y: f.y, where }; }).filter(Boolean);
 
 const chests = [];
 for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
@@ -361,7 +379,7 @@ const me = {
   nick: 'Ritter' + Math.floor(100 + Math.random() * 900), color: COLORS[Math.floor(Math.random() * COLORS.length)],
   xp: 0, gold: 20, potions: 3, kills: 0,
   inv: [], eq: { w: { s: 'w', t: 0, r: 0, q: .5 }, a: { s: 'a', t: 0, r: 0, q: .5 }, s: { s: 's', t: 0, r: 0, q: .5 } },
-  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, cls: null, sk: {}, mat: {}, abyss: 0, story: 0, sn: 0, dq: null, petType: 'fuchs', pets: ['fuchs'], crafted: 0, mpots: 2, pvp: 0, pvpL: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
+  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, cls: null, sk: {}, mat: {}, abyss: 0, story: 0, sn: 0, dq: null, petType: 'fuchs', pets: ['fuchs'], crafted: 0, mpots: 2, pvp: 0, pvpL: 0, home: null, furn: {}, rod: false, fish: {}, fishN: 0, food: null, mount: 'braun', mounts: ['braun'], snow: 0, candy: 0, wbk: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
   stats: { chests: 0, champs: 0, dragon: 0, legend: 0, dungeons: 0 },
   hp: 60, mp: 40, dead: false, swing: 0, swingAt: -1e9, buffUntil: 0, hotUntil: 0, dashUntil: 0, invulnUntil: 0, dashX: 0, dashY: 0, whirlAt: -1e9,
 };
@@ -392,6 +410,18 @@ function applySave(s) {
   if (s.mat && typeof s.mat === 'object') { me.mat = {}; for (const k in s.mat) if (Number.isInteger(s.mat[k])) me.mat[k] = clamp(s.mat[k], 0, 999); }
   for (const k of ['abyss', 'story', 'sn', 'crafted', 'pvp', 'pvpL']) if (Number.isInteger(s[k])) me[k] = Math.max(0, s[k]);
   if (Number.isInteger(s.mpots)) me.mpots = clamp(s.mpots, 0, 99);
+  for (const k of ['fishN', 'snow', 'candy', 'wbk']) if (Number.isInteger(s[k])) me[k] = Math.max(0, s[k]);
+  if (typeof s.rod === 'boolean') me.rod = s.rod;
+  const cnt = o => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (/^[a-z0-9]{1,16}$/.test(k) && Number.isInteger(v) && v > 0) r[k] = Math.min(999, v); return r; };
+  me.furn = cnt(s.furn); me.fish = cnt(s.fish);
+  if (s.home && typeof s.home === 'object' && (s.home.town === 0 || s.home.town === 1)) {
+    const items = Array.isArray(s.home.items) ? s.home.items.filter(a => Array.isArray(a) && typeof a[0] === 'string' && /^[a-z0-9]{1,16}$/.test(a[0]) && Number.isInteger(a[1]) && Number.isInteger(a[2]) && a[1] >= 0 && a[1] < 10 && a[2] >= 0 && a[2] < 6).slice(0, 60) : [];
+    const store = Array.isArray(s.home.store) ? s.home.store.filter(validItem).slice(0, 48) : [];
+    me.home = { town: s.home.town, items, store };
+  }
+  if (s.food && typeof s.food.id === 'string' && Number.isFinite(s.food.until)) me.food = { id: s.food.id.slice(0, 16), until: s.food.until };
+  if (Array.isArray(s.mounts)) me.mounts = [...new Set(['braun', ...s.mounts.filter(x => typeof x === 'string' && /^[a-z]{1,16}$/.test(x))])];
+  if (typeof s.mount === 'string' && me.mounts.includes(s.mount)) me.mount = s.mount;
   if (s.dq && typeof s.dq.d === 'string' && Array.isArray(s.dq.list)) me.dq = s.dq;
   if (Array.isArray(s.pets)) me.pets = s.pets.filter(p => typeof p === 'string').slice(0, 8);
   if (typeof s.petType === 'string') me.petType = s.petType;

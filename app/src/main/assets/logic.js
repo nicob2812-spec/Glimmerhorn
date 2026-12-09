@@ -642,7 +642,7 @@ function step(dt, now) {
     me.moving = len > 0;
     if (len) {
       vx /= len; vy /= len;
-      const spd = SPEED * CB.spd * (me.riding ? 1.75 : 1);
+      const spd = SPEED * CB.spd * (me.riding ? 1.75 * (window.MOUNT_SPD || 1) : 1);
       const nx = me.x + vx * spd * mag * dt, ny = me.y + vy * spd * mag * dt;
       if (canStand(nx, me.y)) me.x = nx;
       if (canStand(me.x, ny)) me.y = ny;

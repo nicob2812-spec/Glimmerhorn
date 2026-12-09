@@ -26,7 +26,7 @@ function draw(now) {
     if (d.k === 'g') { circ(ctx, X, Y + bob, 6 * z, '#e2b33c'); circ(ctx, X - 2 * z, Y + bob - 2 * z, 2 * z, '#fff3b8'); }
     else if (d.k === 'p') ctx.drawImage(iconImg('p'), X - 10 * z, Y - 12 * z + bob, 20 * z, 20 * z);
     else {
-      const col = ['#d8dde2', '#4ea3ff', '#b56cf0', '#f0a630'][d.it.r];
+      const col = ['#d8dde2', '#4ea3ff', '#b56cf0', '#f0a630', '#ff5c7a'][d.it.r] || '#ffffff';
       if (d.it.r >= 1) { const gr = ctx.createLinearGradient(0, Y - 90 * z, 0, Y); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, col); ctx.save(); ctx.globalAlpha = (.25 + .15 * Math.sin(now / 200)) * (d.it.r >= 2 ? 1.6 : .8); ctx.fillStyle = gr; ctx.fillRect(X - 5 * z, Y - 90 * z, 10 * z, 90 * z); ctx.restore(); }
       ctx.save(); ctx.globalAlpha = .35 + .2 * Math.sin(now / 200); circ(ctx, X, Y, 14 * z, col); ctx.restore();
       ctx.drawImage(iconImg(d.it.s, d.it.t), X - 11 * z, Y - 13 * z + bob, 22 * z, 22 * z);
@@ -86,7 +86,7 @@ function draw(now) {
     } else {
       const X = me.x * s - cam.cx, Y = me.y * s - cam.cy;
       if (buffOn()) { ctx.save(); ctx.globalAlpha = .25 + .1 * Math.sin(now / 150); ell(ctx, X, Y - 2 * z, 14 * z, 5 * z, '#78e6ff'); ctx.restore(); }
-      if (me.riding) { if (me.dir === 1) me.hface = 1; else if (me.dir === 3) me.hface = -1; drawHorse(X, Y, z, me.hface || 1, me.moving, now); }
+      if (me.riding) { if (me.dir === 1) me.hface = 1; else if (me.dir === 3) me.hface = -1; (window.drawMyHorse || drawHorse)(X, Y, z, me.hface || 1, me.moving, now); }
       const KY = me.riding ? Y - 11 * z : Y;
       drawKnight(X, KY, z, { dir: me.dir, color: me.color, a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
       heads.push({ X, Y: KY, label: `${me.nick}  ${ST.lvl}`, mine: true, id: 'me', z });
@@ -612,7 +612,7 @@ document.querySelectorAll('[data-emote]').forEach(b => b.addEventListener('click
 
 // ================= Speichern =================
 let saveTimer = 0, lastSaved = '', lastHall = '';
-function saveData() { return { v: 4, nick: me.nick, color: me.color, xp: me.xp, gold: me.gold, potions: me.potions, kills: me.kills, inv: me.inv, eq: me.eq, quest: me.quest, chests: me.chests, zones: me.zones, camp: me.camp, pet: me.pet, horse: me.horse, tal: me.tal, ach: me.ach, daily: me.daily, stats: me.stats, dclear: me.dclear, towns: me.towns, guild: me.guild, ah: me.ah, wb: me.wb, cls: me.cls, sk: me.sk, mat: me.mat, abyss: me.abyss, story: me.story, sn: me.sn, dq: me.dq, petType: me.petType, pets: me.pets, crafted: me.crafted, mpots: me.mpots, pvp: me.pvp, pvpL: me.pvpL }; }
+function saveData() { return { v: 4, nick: me.nick, color: me.color, xp: me.xp, gold: me.gold, potions: me.potions, kills: me.kills, inv: me.inv, eq: me.eq, quest: me.quest, chests: me.chests, zones: me.zones, camp: me.camp, pet: me.pet, horse: me.horse, tal: me.tal, ach: me.ach, daily: me.daily, stats: me.stats, dclear: me.dclear, towns: me.towns, guild: me.guild, ah: me.ah, wb: me.wb, cls: me.cls, sk: me.sk, mat: me.mat, abyss: me.abyss, story: me.story, sn: me.sn, dq: me.dq, petType: me.petType, pets: me.pets, crafted: me.crafted, mpots: me.mpots, pvp: me.pvp, pvpL: me.pvpL, home: me.home, furn: me.furn, rod: me.rod, fish: me.fish, fishN: me.fishN, food: me.food, mount: me.mount, mounts: me.mounts, snow: me.snow, candy: me.candy, wbk: me.wbk }; }
 function dirty() { checkAch(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 2500); if (sheet && sheet !== 'map' && sheet !== 'opts') renderSheet(); }
 async function save() {
   const data = saveData(), k = JSON.stringify(data);

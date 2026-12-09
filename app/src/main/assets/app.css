@@ -131,3 +131,21 @@ input[type=range] { width: 100%; accent-color: var(--gold); height: 32px; }
 .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
 .dlg.duel { align-items: center; background: rgba(0,0,0,.35); }
 .dlg.duel .row { justify-content: flex-end; }
+
+/* ---- v1.0.8: Haus, Angeln, Kochen, Events ---- */
+.homeview { width: 100%; max-width: 560px; image-rendering: pixelated; border: 3px solid var(--edge); border-radius: 10px; display: block; margin: 0 auto 8px; touch-action: manipulation; background: #3a2414; }
+.tabs.small { display: flex; gap: 6px; margin: 6px 0; }
+.tabs.small .tab { flex: 1; min-height: 40px; border-radius: 10px; border: 2px solid var(--edge); background: rgba(0,0,0,.25); color: var(--text); font-weight: 700; }
+.tabs.small .tab.on { background: linear-gradient(#f6dc94, #d9a63a); color: #2a1d17; }
+.btn.r1 { border-color: #5ab0ff; } .btn.r2 { border-color: #c58af5; } .btn.r3 { border-color: #f3b04a; } .btn.r4 { border-color: #ff6a8a; }
+.fishui { position: absolute; left: 50%; bottom: calc(120px + var(--sb)); transform: translateX(-50%); z-index: 40; min-height: 52px; padding: 10px 22px; border-radius: 14px; border: 2px solid var(--edge); background: rgba(20,14,10,.85); color: var(--text); font-weight: 700; font-size: 1rem; }
+.fishui.bite { background: linear-gradient(#f6dc94, #d9a63a); color: #2a1d17; border-color: #8a6a2a; animation: bite .25s ease-in-out infinite alternate; }
+@keyframes bite { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
+.sleepfade { position: absolute; inset: 0; z-index: 70; background: #05060c; pointer-events: none; animation: sleepf 1.6s ease forwards; }
+@keyframes sleepf { 0% { opacity: 0; } 35% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
+#hudBuff:empty { display: none; }
+.homegrid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.homegrid .homeview { margin: 0; position: sticky; top: 0; }
+.homeside > p:first-child { margin-top: 0; }
+@media (orientation: portrait) { .homegrid { grid-template-columns: minmax(0, 1fr); } }
+.tabs.small .tab { flex: 1 1 0; min-width: 0; padding: 4px 6px; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
