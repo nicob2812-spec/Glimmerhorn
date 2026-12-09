@@ -1,7 +1,5 @@
 // Anpassungen nur für die Android-App (wird nach ui.js geladen).
 (function () {
-  // Kein Online-Modus in der App: Chat und gemeinsame Rangliste raus.
-  for (const k of ['chat', 'rank']) { const i = TABS.findIndex(t => t[0] === k); if (i >= 0) TABS.splice(i, 1); }
 
   // Optionen ohne Vollbild-Knopf (App ist schon Vollbild) und ohne PC-Tastenhilfe.
   const baseOpts = renderOpts;
@@ -23,7 +21,7 @@
   addEventListener('resize', fit); fit();
 
   // Kurzes Vibrieren beim Drücken und bei Treffern.
-  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  const buzz = ms => { try { if (local.get('novib')) return; navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
   document.querySelectorAll('.act').forEach(b => b.addEventListener('pointerdown', () => buzz(12)));
   if (typeof sfx === 'object' && sfx.hurt) { const h = sfx.hurt; sfx.hurt = function () { buzz(35); return h.apply(this, arguments); }; }
 
@@ -40,4 +38,38 @@
     s.setProperty('--sl', l + 'px'); s.setProperty('--st', t + 'px'); s.setProperty('--sr', r + 'px'); s.setProperty('--sb', b + 'px');
     fit();
   };
+})();
+
+// ================= Pinch-Zoom =================
+(function () {
+  const cvEl = document.getElementById('cv');
+  window.__zoom = clamp(Number(local.get('zoom')) || 1, .6, 1.8);
+  const pts = new Map(); let pinch = null;
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  cvEl.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {
+      // Zweiter Finger: Joystick und Laufziel abbrechen, Zoom starten.
+      e.stopImmediatePropagation();
+      if (joy) { joy = null; document.getElementById('joy').hidden = true; }
+      path = []; target = null; pendingInteract = null;
+      pinch = { d: dist(), z: window.__zoom };
+    } else if (pts.size > 2) e.stopImmediatePropagation();
+  }, true);
+  cvEl.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) {
+      e.stopImmediatePropagation();
+      window.__zoom = clamp(pinch.z * dist() / Math.max(20, pinch.d), .6, 1.8);
+    }
+  }, true);
+  const up = e => {
+    if (!pts.delete(e.pointerId)) return;
+    if (pinch && pts.size < 2) { pinch = null; local.set('zoom', Math.round(window.__zoom * 100) / 100); if (pts.size === 1) pts.clear(); }
+  };
+  cvEl.addEventListener('pointerup', up, true); cvEl.addEventListener('pointercancel', up, true);
+  // Vignette für mehr Tiefe (über der Welt, unter dem HUD)
+  const vg = document.createElement('div'); vg.className = 'vignette'; cvEl.insertAdjacentElement('afterend', vg);
 })();

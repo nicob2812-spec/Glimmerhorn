@@ -291,7 +291,7 @@ function takeDamage(d, t) {
 function die() {
   me.dead = true; me.hp = 0; target = null; path = []; pendingInteract = null; attackHeld = false;
   const lost = Math.floor(me.gold * .1); me.gold -= lost;
-  const where = scene === 'dungeon' ? 'am Eingang des Dungeons' : me.camp >= 0 ? 'am ' + CAMPS[me.camp].name : 'im Dorf';
+  const where = scene === 'dungeon' ? 'am Eingang des Dungeons' : me.camp >= 0 ? (CAMPS[me.camp].town ? 'in ' : 'am ') + CAMPS[me.camp].name : 'im Dorf';
   document.getElementById('veilText').textContent = (lost ? `Du verlierst ${lost} Gold. ` : '') + `Du wachst gleich ${where} auf.`;
   document.getElementById('veil').hidden = false;
   sfx.die(); dirty();
@@ -327,6 +327,7 @@ const QUESTS = [
   { t: 5, n: 5, title: 'Orkbanner', text: 'Besiege 5 Orks am äußeren Rand der Insel.', xp: 750, gold: 180 },
   { t: 9, n: 1, title: 'Herz aus Magma', text: 'Besiege den Magmagolem im Feuerschlund nahe dem Aschehort.', xp: 1600, gold: 400 },
   { t: 6, n: 1, title: 'Der Aschedrache', text: 'Besiege den Aschedrachen im Aschehort ganz im Nordosten. Nimm Freunde mit.', xp: 2000, gold: 600 },
+  { t: 13, n: 1, title: 'Der Sturmtitan', text: 'Kämpfe gegen den Sturmtitanen, der alle 15 Minuten auf dem Sturmfeld nordöstlich des Dorfes erscheint.', xp: 2500, gold: 700 },
 ];
 function questDef(i) {
   if (i < QUESTS.length) return QUESTS[i];
@@ -529,7 +530,7 @@ function interactables() {
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (OB[idx(x, y)] === O.PORTAL) out.push({ kind: 'exit', x: x + .5, y: y + .6, label: 'Dungeon verlassen' });
     return out;
   }
-  for (const n of NPCS) out.push({ kind: n.kind, ref: n, x: n.x, y: n.y, label: { merchant: 'Handeln', smith: 'Schmieden', scout: 'Rasten', guard: 'Reden' }[n.kind] });
+  for (const n of NPCS) out.push({ kind: n.kind, ref: n, x: n.x, y: n.y, label: { merchant: 'Handeln', smith: 'Schmieden', scout: 'Rasten', guard: 'Reden', travel: 'Fliegen', guild: 'Gilde', auction: 'Auktionshaus' }[n.kind] });
   for (const c of chests) out.push({ kind: 'chest', ref: c, x: c.x + .5, y: c.y + .6, label: chestReady(c) ? 'Öffnen' : 'Leer' });
   for (const s of SHRINES) out.push({ kind: 'shrine', ref: s, x: s.x + .5, y: s.y + 1, label: 'Beten' });
   for (const s of SIGNS) out.push({ kind: 'sign', ref: s, x: s.x + .5, y: s.y + 1, label: 'Lesen' });
@@ -546,8 +547,9 @@ function doInteract(it) {
   if (it.kind === 'chest') openChest(it.ref);
   else if (it.kind === 'exit') leaveDungeon();
   else if (it.kind === 'dungeon') enterDungeon(it.ref);
-  else if (it.kind === 'merchant') openModal('shop');
-  else if (it.kind === 'smith') openModal('smith');
+  else if (it.kind === 'merchant') { modalNpc = it.ref; openModal('shop'); }
+  else if (it.kind === 'smith') { modalNpc = it.ref; openModal('smith'); }
+  else if (it.kind === 'travel' || it.kind === 'guild' || it.kind === 'auction') { modalNpc = it.ref; openModal(it.kind); }
   else if (it.kind === 'scout') {
     const c = CAMPS[it.ref.camp];
     me.hp = ST.maxHp; me.mp = ST.maxMp; me.camp = it.ref.camp;
@@ -684,7 +686,7 @@ let lastCritter = 0, lastFish = 0, lastBirds = 0, lastSmoke = 0, lastForge = 0;
 function zoneAt(x, y) {
   if (scene === 'dungeon') return { key: 'dungeon', title: dungeon.def.name, sub: dungeon.cleared ? 'Abgeschlossen' : 'Finde und besiege den Boss', b: 0 };
   if (inVillage(x, y)) return { key: 'village', title: 'Dorf Glimmerholm', sub: 'Ein sicherer Ort', b: 0 };
-  const c = inCamp(x, y); if (c >= 0) return { key: 'camp', title: CAMPS[c].name, sub: 'Rastplatz am Lagerfeuer', b: CAMPS[c].b };
+  const c = inCamp(x, y); if (c >= 0) return CAMPS[c].town ? { key: 'village', title: CAMPS[c].name, sub: CAMPS[c].sub, b: CAMPS[c].b, town: c } : { key: 'camp', title: CAMPS[c].name, sub: 'Rastplatz am Lagerfeuer', b: CAMPS[c].b };
   const b = biome[clamp(Math.floor(y), 0, H - 1) * W + clamp(Math.floor(x), 0, W - 1)];
   return { key: 'b' + b, title: ZONE_NAMES[b], sub: ZONE_SUB[b], b };
 }

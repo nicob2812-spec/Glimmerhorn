@@ -7,10 +7,17 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -21,6 +28,58 @@ public class MainActivity extends Activity {
     private WebView web;
     private int insL, insT, insR, insB;
     private boolean pageReady;
+    private static final int REQ_EXPORT = 41, REQ_IMPORT = 42;
+    private String pendingJson;
+
+    /** Brücke für Spielstand-Backup als Datei (Speicherort wählt der Nutzer). */
+    public class Bridge {
+        @JavascriptInterface
+        public void exportSave(String name, String json) {
+            runOnUiThread(() -> {
+                pendingJson = json;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, name);
+                try { startActivityForResult(i, REQ_EXPORT); } catch (Exception e) { js("__appExported(false)"); }
+            });
+        }
+
+        @JavascriptInterface
+        public void importSave() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try { startActivityForResult(i, REQ_IMPORT); } catch (Exception ignored) { }
+            });
+        }
+    }
+
+    private void js(String code) { if (web != null) web.evaluateJavascript(code, null); }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        Uri uri = (res == RESULT_OK && data != null) ? data.getData() : null;
+        if (req == REQ_EXPORT) {
+            boolean ok = false;
+            if (uri != null && pendingJson != null) {
+                try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    out.write(pendingJson.getBytes(StandardCharsets.UTF_8)); ok = true;
+                } catch (Exception ignored) { }
+            }
+            pendingJson = null;
+            js("window.__appExported&&__appExported(" + ok + ")");
+        } else if (req == REQ_IMPORT && uri != null) {
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                StringBuilder sb = new StringBuilder(); String line; int n = 0;
+                while ((line = r.readLine()) != null && n < 2_000_000) { sb.append(line).append('\n'); n += line.length(); }
+                js("window.__appImport&&__appImport(" + JSONObject.quote(sb.toString()) + ")");
+            } catch (Exception e) { js("toast('Datei konnte nicht gelesen werden.')"); }
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -66,6 +125,7 @@ public class MainActivity extends Activity {
             return insets;
         });
 
+        web.addJavascriptInterface(new Bridge(), "AndroidApp");
         setContentView(web);
         hideBars();
         if (savedInstanceState != null) web.restoreState(savedInstanceState);

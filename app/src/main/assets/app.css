@@ -16,12 +16,19 @@ input { -webkit-user-select: text; user-select: text; }
 .tracker { padding: 6px 10px; font-size: .82rem; }
 
 /* Oben rechts: Knöpfe neben der Karte */
-.tr { right: calc(10px + var(--sr)); top: calc(8px + var(--st)); display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 8px; }
+.tr { right: calc(10px + var(--sr)); top: calc(8px + var(--st)); display: grid; grid-template-columns: auto auto; align-items: start; gap: 4px 8px; }
+.tr .iconrow { grid-column: 1; grid-row: 1; }
+.tr .mini { grid-column: 2; grid-row: 1; }
+.tr .online { grid-column: 2; grid-row: 2; justify-self: end; }
 .mini { width: 132px; height: 99px; }
 .iconrow { gap: 8px; }
 .ibtn { width: 50px; height: 50px; border-radius: 14px; font-size: .78rem; }
 .ibtn img { width: 28px; height: 28px; }
-#bChat, .online, .chatbar { display: none !important; }
+.online { font-size: .8rem; }
+/* Chat oben, weil die Tastatur im Vollbild unten alles verdeckt */
+.chatbar { top: calc(8px + var(--st)); bottom: auto; left: calc(10px + var(--sl)); right: calc(10px + var(--sr)); }
+.chatbar .btn { min-height: 40px; }
+.chatbar input { font-size: 1rem; padding: 10px 12px; }
 
 /* Unten: Joystick links, Kampf rechts */
 .joyhint { display: block; left: calc(36px + var(--sl)); bottom: calc(30px + var(--sb)); width: 130px; height: 130px; }
@@ -67,4 +74,28 @@ input { -webkit-user-select: text; user-select: text; }
 .title { background: radial-gradient(ellipse at 50% 30%, rgba(30,20,14,.88), rgba(6,4,3,.97)); }
 #tSwatches .sw { width: 36px; height: 36px; }
 #tSwatches { gap: 6px; }
-.feed { left: calc(178px + var(--sl)); bottom: calc(76px + var(--sb)); max-width: min(36%, 340px); }
+.feed { left: calc(10px + var(--sl)); top: calc(176px + var(--st)); bottom: auto; max-width: min(36%, 330px); font-size: .74rem; gap: 2px; }
+.feed div { padding: 1px 6px; background: rgba(10,6,4,.5); }
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
+#sheet .panel, #modal .panel { grid-template-columns: minmax(0, 1fr); }
+:root { --r4: #ff5c7a; }
+.slot.r4 { border-color: var(--r4); box-shadow: 0 0 8px rgba(255,92,122,.5); } .rt4 { color: var(--r4); }
+.info .wb { color: #9fd0ff; }
+.info .wb.on { color: #ffe27a; animation: wbpulse 1s infinite alternate; }
+@keyframes wbpulse { from { opacity: .7; } to { opacity: 1; } }
+.flight { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(rgba(200,230,255,.85), rgba(40,60,90,.95)); color: #1b2533; font-family: var(--f-display); font-size: 1.6rem; z-index: 7; animation: flight 1.5s ease both; pointer-events: none; }
+@keyframes flight { 0% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.shop-item img { justify-self: start; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.slot-btn { border: 2px solid var(--edge); background: rgba(0,0,0,.35); border-radius: 10px; padding: 6px 4px; display: grid; gap: 1px; min-height: 48px; }
+.slot-btn b { font-family: var(--f-display); font-weight: 500; color: var(--gold-2); font-size: .85rem; }
+.slot-btn small { color: var(--muted); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-btn.on { border-color: var(--gold); background: rgba(226,181,74,.15); }
+@media (orientation: landscape) { .slots { grid-column: 2; grid-row: 3; } #tStart { grid-row: 4; } #tHint { grid-row: 3 / span 2; } }
+.tut { position: absolute; inset: 0; z-index: 7; background: rgba(0,0,0,.35); }
+.tut-ring { position: absolute; border: 3px solid var(--gold-2); border-radius: 16px; box-shadow: 0 0 0 4px rgba(226,181,74,.3), 0 0 22px rgba(246,220,148,.6); animation: wbpulse .8s infinite alternate; pointer-events: none; }
+.tut-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 80%); background: linear-gradient(var(--wood-2), var(--wood)); border: 3px solid var(--edge); border-radius: 14px; padding: 14px; display: grid; gap: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.7); }
+.tut-card.up { top: 28%; } .tut-card.down { top: 66%; }
+.tut-card p { margin: 0; font-size: 1rem; }
+.tut-card .row { justify-content: flex-end; }
+input[type=range] { width: 100%; accent-color: var(--gold); height: 32px; }

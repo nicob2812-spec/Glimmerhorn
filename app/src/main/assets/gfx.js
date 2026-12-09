@@ -93,10 +93,10 @@ const mmBase = mk(W, H, g => {
 });
 
 // Symbole
-const ARMOR = ['#8b6a45', '#8e98a3', '#c9d2dc', '#5d8fc9', '#b8432f'];
-const HELM = ['#9a7a52', '#a3adb8', '#dfe5ec', '#7aa8dc', '#cf5a40'];
-const SHIELD = ['#8a5a2b', '#7d8790', '#aab4be', '#3f6fb0', '#9e2f22'];
-const BLADE = ['#b88a62', '#c8ced6', '#eef2f6', '#9fdcff', '#ffb27a'];
+const ARMOR = ['#8b6a45', '#8e98a3', '#c9d2dc', '#5d8fc9', '#b8432f', '#7fe0d0', '#3b3570'];
+const HELM = ['#9a7a52', '#a3adb8', '#dfe5ec', '#7aa8dc', '#cf5a40', '#a8f0e4', '#5a52a0'];
+const SHIELD = ['#8a5a2b', '#7d8790', '#aab4be', '#3f6fb0', '#9e2f22', '#4fb8a8', '#2c2760'];
+const BLADE = ['#b88a62', '#c8ced6', '#eef2f6', '#9fdcff', '#ffb27a', '#b9fff2', '#e6d8ff'];
 const iconCache = new Map();
 function icon(kind, t = 0) {
   const k = kind + t; if (iconCache.has(k)) return iconCache.get(k);
@@ -136,7 +136,7 @@ new ResizeObserver(resize).observe(gameEl);
 resize();
 function shake(amp, ms) { shakeAmp = Math.max(shakeAmp, amp); shakeUntil = Math.max(shakeUntil, performance.now() + ms); }
 function camera() {
-  const zoom = clamp(Math.min(vw, vh) / 390, .9, 1.4), s = TS * zoom;
+  const zoom = clamp(Math.min(vw, vh) / 390, .9, 1.4) * (window.__zoom || 1), s = TS * zoom;
   let cx = me.x * s - vw / 2, cy = me.y * s - vh / 2;
   cx = MW * s > vw ? clamp(cx, 0, MW * s - vw) : (MW * s - vw) / 2;
   cy = MH * s > vh ? clamp(cy, 0, MH * s - vh) : (MH * s - vh) / 2;

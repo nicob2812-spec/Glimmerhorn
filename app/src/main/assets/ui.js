@@ -12,6 +12,7 @@ function draw(now) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = idx(x, y), g = GR[i], X = Math.floor(x * s - cam.cx), Y = Math.floor(y * s - cam.cy);
     ctx.drawImage(atlas, VAR[i] * TS, g * TS, TS, TS, X, Y, Math.ceil(s) + 1, Math.ceil(s) + 1);
+    if (world) drawEdges(x, y, g, X, Y, Math.ceil(s) + 1);
     if (g === G.WATER) {
       if (gAt(x, y - 1) !== G.WATER && gAt(x, y - 1) !== G.BRIDGE) { ctx.fillStyle = `rgba(255,255,255,${.3 + .15 * Math.sin(t0 * 2 + x)})`; ctx.fillRect(X, Y + Math.sin(t0 * 1.5 + x) * 1.5, s + 1, 3); }
       if (Math.sin(t0 * 1.6 + h2(x, y, 7) * 6.28) > .7) { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(X + 8 * z, Y + 14 * z, 10 * z, 2); }
@@ -282,8 +283,8 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 const feedEl = $('feed');
 function feedLine(build) {
   const d = document.createElement('div'); build(d); feedEl.appendChild(d);
-  while (feedEl.children.length > 5) feedEl.firstChild.remove();
-  setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }, 9000);
+  while (feedEl.children.length > 4) feedEl.firstChild.remove();
+  setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }, 7000);
   chatLog.push(d.textContent); if (chatLog.length > 60) chatLog.shift(); if (sheet === 'chat') renderSheet();
 }
 const chatLog = [];
@@ -323,7 +324,7 @@ function checkDaily() {
 }
 
 // ================= Fenster =================
-let sheet = null, sheetTab = 'bag', sel = null, modal = null;
+let sheet = null, sheetTab = 'bag', sel = null, modal = null, modalNpc = null;
 const TABS = [['bag', 'Tasche'], ['tal', 'Talente'], ['spells', 'Zauber'], ['quests', 'Aufträge'], ['ach', 'Erfolge'], ['rank', 'Rangliste'], ['chat', 'Chat'], ['map', 'Karte'], ['opts', 'Optionen']];
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function openSheet(tab) { sheet = tab; sheetTab = tab; if (tab === 'bag') newLoot = false; renderSheet(); }
@@ -475,7 +476,7 @@ function renderModal() {
   const box = $('modal'); if (!modal) { box.hidden = true; return; }
   box.hidden = false; box.innerHTML = '';
   const p = el('div', 'panel'), head = el('div', 'panel-head'), body = el('div', 'panel-body');
-  const t = el('h3', null, modal === 'shop' ? 'Händlerin Mira' : 'Schmied Borin'); t.style.flex = '1'; t.style.margin = '0 6px';
+  const t = el('h3', null, modalNpc ? modalNpc.name : modal === 'shop' ? 'Händlerin Mira' : 'Schmied Borin'); t.style.flex = '1'; t.style.margin = '0 6px';
   const x = el('button', 'close', '✕'); x.setAttribute('aria-label', 'Schließen'); x.addEventListener('click', closeModal); head.append(t, x);
   if (modal === 'shop') {
     body.append(el('p', 'muted', `„Gutes Zeug für mutige Ritter.“ Du hast ${me.gold} Gold und ${me.potions} Tränke.`));
@@ -483,7 +484,7 @@ function renderModal() {
     const offers = [
       ['Heiltrank', 'Heilt die Hälfte deines Lebens.', 15, () => { me.potions++; }, () => me.potions >= 99],
       ['5 Heiltränke', 'Vorrat für lange Ausflüge.', 65, () => { me.potions = Math.min(99, me.potions + 5); }, () => me.potions >= 99],
-      ['Waffenkiste', 'Ein zufälliges Ausrüstungsteil passend zu deiner Stufe.', crate, () => { me.inv.push(rollItem(clamp(Math.floor(ST.lvl / 4), 0, 4), .04)); newLoot = true; }, () => me.inv.length >= INV_MAX],
+      ['Waffenkiste', 'Ein zufälliges Ausrüstungsteil passend zu deiner Stufe.', crate, () => { me.inv.push(rollItem(clamp(Math.floor(ST.lvl / 4), 0, 6), .04)); newLoot = true; }, () => me.inv.length >= INV_MAX],
     ];
     if (!me.horse) offers.push(['Pferd', 'Reite fast doppelt so schnell über die Insel. Taste R oder Knopf „Pferd“.', 400, () => { me.horse = true; me.riding = scene === 'world'; sfx.neigh(); sendPresence(); toast('Dein Pferd ist gesattelt!'); }, () => me.horse]);
     if (!me.pet) offers.push(['Fuchswelpe', 'Ein treuer Begleiter: beißt Gegner und sammelt Beute für dich ein.', PET_PRICE, () => { me.pet = true; pet.x = me.x - 1; pet.y = me.y; sendPresence(); toast('Der Fuchs folgt dir jetzt!'); }, () => me.pet]);
@@ -513,9 +514,9 @@ function renderModal() {
       const info = el('div'); info.style.display = 'grid'; info.style.gap = '6px';
       info.append(el('div', 'rt' + it.r, `${NAMES[it.s][it.t]} · ${RARITY[it.r]}`), el('div', 'muted', statLines(it).map(l => `${l[0]} ${l[1]}`).join(' · ')));
       const btns = el('div', 'row');
-      if (it.r < 3) { const c = smithCost(it, 'r'), b = el('button', 'btn small gold', `Veredeln zu ${RARITY[it.r + 1]} · ${c} Gold`); b.disabled = me.gold < c; b.addEventListener('click', () => { if (me.gold < c) return; me.gold -= c; it.r++; it.q = Math.max(it.q, Math.round(Math.random() * 100) / 100); afterSmith(); }); btns.append(b); }
-      const maxT = clamp(Math.floor(ST.lvl / 3), 0, 4);
-      if (it.t < 4) { const c = smithCost(it, 't'), b = el('button', 'btn small', `Neu schmieden: ${NAMES[it.s][it.t + 1]} · ${c} Gold`); b.disabled = me.gold < c || it.t >= maxT; b.addEventListener('click', () => { if (me.gold < c || it.t >= maxT) return; me.gold -= c; it.t++; afterSmith(); }); btns.append(b); if (it.t >= maxT) info.append(el('div', 'muted', `Neu schmieden geht ab Stufe ${(it.t + 1) * 3}.`)); }
+      if (it.r < 4) { const c = smithCost(it, 'r'), b = el('button', 'btn small gold', `Veredeln zu ${RARITY[it.r + 1]} · ${c} Gold`); b.disabled = me.gold < c; b.addEventListener('click', () => { if (me.gold < c) return; me.gold -= c; it.r++; it.q = Math.max(it.q, Math.round(Math.random() * 100) / 100); afterSmith(); }); btns.append(b); }
+      const maxT = clamp(Math.floor(ST.lvl / 3), 0, 6);
+      if (it.t < 6) { const c = smithCost(it, 't'), b = el('button', 'btn small', `Neu schmieden: ${NAMES[it.s][it.t + 1]} · ${c} Gold`); b.disabled = me.gold < c || it.t >= maxT; b.addEventListener('click', () => { if (me.gold < c || it.t >= maxT) return; me.gold -= c; it.t++; afterSmith(); }); btns.append(b); if (it.t >= maxT) info.append(el('div', 'muted', `Neu schmieden geht ab Stufe ${(it.t + 1) * 3}.`)); }
       info.append(btns); row.append(im, info); body.append(row);
     }
   }
@@ -611,7 +612,7 @@ document.querySelectorAll('[data-emote]').forEach(b => b.addEventListener('click
 
 // ================= Speichern =================
 let saveTimer = 0, lastSaved = '', lastHall = '';
-function saveData() { return { v: 4, nick: me.nick, color: me.color, xp: me.xp, gold: me.gold, potions: me.potions, kills: me.kills, inv: me.inv, eq: me.eq, quest: me.quest, chests: me.chests, zones: me.zones, camp: me.camp, pet: me.pet, horse: me.horse, tal: me.tal, ach: me.ach, daily: me.daily, stats: me.stats, dclear: me.dclear }; }
+function saveData() { return { v: 4, nick: me.nick, color: me.color, xp: me.xp, gold: me.gold, potions: me.potions, kills: me.kills, inv: me.inv, eq: me.eq, quest: me.quest, chests: me.chests, zones: me.zones, camp: me.camp, pet: me.pet, horse: me.horse, tal: me.tal, ach: me.ach, daily: me.daily, stats: me.stats, dclear: me.dclear, towns: me.towns, guild: me.guild, ah: me.ah, wb: me.wb }; }
 function dirty() { checkAch(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 2500); if (sheet && sheet !== 'map' && sheet !== 'opts') renderSheet(); }
 async function save() {
   const data = saveData(), k = JSON.stringify(data);

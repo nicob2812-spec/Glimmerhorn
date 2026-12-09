@@ -183,6 +183,29 @@ SHRINES.forEach((s, i) => {
   }
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + .4; put(Math.round(ox + Math.cos(a) * 3.2), Math.round(oy + Math.sin(a) * 3.2), O.PALM); }
 }
+// Weitere Städte (App-Ausbau): zählen als große Rastplätze mit eigener Händlerin, Schmied, Wirtin und Greifenmeister
+const TOWNS = [
+  { name: 'Sandhafen', x: CX + 40, y: CY + 22, b: BI.DESERT, scout: 'Wirtin Hanne', sub: 'Hafenstadt am Wüstenrand', merchant: 'Händler Rashid', smith: 'Schmiedin Kara', greif: 'Greifenmeister Odo', link: [CX + 38, CY + 1] },
+  { name: 'Tannwacht', x: CX - 24, y: CY - 30, b: BI.FOREST, scout: 'Wirt Bodo', sub: 'Holzfällerstadt im Nordwald', merchant: 'Händlerin Fenja', smith: 'Schmied Haldor', greif: 'Greifenmeisterin Ilka', link: [CX - 1, CY - 30] },
+];
+for (const t of TOWNS) {
+  const tx = t.x, ty = t.y;
+  for (let y = ty - 9; y <= ty + 9; y++) for (let x = tx - 9; x <= tx + 9; x++) {
+    if (!inB(x, y) || Math.hypot(x - tx, y - ty) > 8.6) continue;
+    const i = idx(x, y);
+    ground[i] = Math.abs(x - tx) <= 3 && Math.abs(y - ty) <= 3 ? G.PLAZA : (t.b === BI.DESERT ? G.DSAND : (h2(x, y, 5) > .9 ? G.FLOWERS : G.GRASS)); obj[i] = O.NONE;
+  }
+  if (t.link[1] === CY + 1) road(t.link[0], t.link[1], t.link[0], ty - 4); else road(t.link[0], t.link[1], tx + 4, ty);
+  put(tx, ty, O.WELL);
+  t.houses = [[tx - 7, ty - 6], [tx + 4, ty - 6], [tx - 7, ty + 4], [tx + 4, ty + 4]];
+  for (const [hx, hy] of t.houses) for (let y = hy; y < hy + 2; y++) for (let x = hx; x < hx + 3; x++) put(x, y, (x === hx && y === hy) ? O.HOUSE : O.HPART);
+  put(tx + 2, ty - 3, O.STALL); put(tx + 3, ty - 3, O.SPART);
+  put(tx - 3, ty + 2, O.ANVIL);
+  for (const [x, y] of [[tx - 4, ty - 4], [tx + 4, ty - 3], [tx - 4, ty + 4], [tx + 3, ty + 3], [tx, ty - 7], [tx, ty + 7]]) put(x, y, O.LANTERN);
+  for (const [hx, hy] of t.houses) { put(hx - 1, hy + 1, O.FLOWERBED); }
+  put(tx + 6, ty - 3, O.BARREL); put(tx + 6, ty + 2, O.CRATE); put(tx - 8, ty - 1, O.HAY);
+  CAMPS.push({ name: t.name, x: tx, y: ty, b: t.b, scout: t.scout, town: t, r: 8.2, sub: t.sub });
+}
 // Dorfleben
 put(CX + 2, CY - 4, O.STALL); put(CX + 3, CY - 4, O.SPART);
 put(CX - 4, CY + 2, O.ANVIL);
@@ -210,10 +233,10 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   else if (o === O.SHRINE) lights.push({ x: x + .5, y: y, r: 3, flick: false, col: '120,220,255' });
   else if (o === O.CAVE) lights.push({ x: x + .5, y: y + .6, r: 3.4, flick: true, col: '190,120,255' });
 }
-function inCamp(x, y) { if (scene !== 'world') return -1; for (let i = 0; i < CAMPS.length; i++) if (Math.hypot(x - CAMPS[i].x - .5, y - CAMPS[i].y - .5) < 3.4) return i; return -1; }
+function inCamp(x, y) { if (scene !== 'world') return -1; for (let i = 0; i < CAMPS.length; i++) if (Math.hypot(x - CAMPS[i].x - .5, y - CAMPS[i].y - .5) < (CAMPS[i].r || 3.4)) return i; return -1; }
 const inVillage = (x, y) => scene === 'world' && Math.hypot(x - CX - .5, y - CY - .5) < SAFE_R;
 const inSafe = (x, y) => inVillage(x, y) || inCamp(x, y) >= 0;
-const nearPOI = (x, y, r) => CAMPS.some(c => Math.hypot(x - c.x, y - c.y) < r) || SHRINES.some(s => Math.hypot(x - s.x, y - s.y) < r) || DUNGEONS.some(d => Math.hypot(x - d.x, y - d.y) < r);
+const nearPOI = (x, y, r) => CAMPS.some(c => Math.hypot(x - c.x, y - c.y) < r + (c.r || 0)) || SHRINES.some(s => Math.hypot(x - s.x, y - s.y) < r) || DUNGEONS.some(d => Math.hypot(x - d.x, y - d.y) < r);
 
 // ================= Monster =================
 const MT = [
@@ -230,6 +253,7 @@ const MT = [
   { name: 'Feuerwichtel', pl: 'Feuerwichtel', hp: 140, dmg: 20, spd: 3.4, aggro: 6, reach: .9, cd: 1000, xp: 60, respawn: 1e12, gold: [10, 20], loot: .3, tier: 3, leash: 12, top: 24 },
   { name: 'Höhlenspinne', pl: 'Höhlenspinnen', hp: 55, dmg: 8, spd: 3.6, aggro: 5.5, reach: .9, cd: 1000, xp: 20, respawn: 1e12, gold: [3, 8], loot: .2, tier: 1, leash: 12, top: 16 },
   { name: 'Spinnenkönigin', pl: 'Spinnenköniginnen', hp: 700, dmg: 18, spd: 2.6, aggro: 8, reach: 1.5, cd: 1200, xp: 380, respawn: 1e12, gold: [80, 140], loot: 1, tier: 2, leash: 16, top: 46, boss: true },
+  { name: 'Sturmtitan', pl: 'Sturmtitanen', hp: 9000, dmg: 36, spd: 1.8, aggro: 9, reach: 2.0, cd: 1500, xp: 2500, respawn: 1e12, gold: [400, 700], loot: 1, tier: 4, leash: 20, top: 80, boss: true },
 ];
 const BOSS = t => !!MT[t].boss;
 const spawns = [];
@@ -246,6 +270,10 @@ for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
 }
 spawns.push({ x: LAIR.x + .5, y: LAIR.y + .5, t: 6 });
 { let kx = CX - 18, ky = CY + 8; for (let r = 0; r < 8 && !walkable(kx, ky); r++) { kx++; ky--; } spawns.push({ x: kx + .5, y: ky + .5, t: 7 }); }
+// Sturmfeld: hier erscheint der Weltboss
+const WB_FIELD = { x: CX + 20, y: CY - 12 };
+for (let y = WB_FIELD.y - 5; y <= WB_FIELD.y + 5; y++) for (let x = WB_FIELD.x - 6; x <= WB_FIELD.x + 6; x++) if (inB(x, y) && Math.hypot((x - WB_FIELD.x) / 1.2, y - WB_FIELD.y) <= 5) { const i = idx(x, y); if (ground[i] !== G.PATH && ground[i] !== G.BRIDGE) ground[i] = h2(x, y, 3) > .6 ? G.DIRT : G.GRASS; obj[i] = O.NONE; }
+const WB_SP = spawns.length; spawns.push({ x: WB_FIELD.x + .5, y: WB_FIELD.y + .5, t: 13 });
 
 const chests = [];
 for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
@@ -262,7 +290,15 @@ const NPCS = [
   { id: 'brann', name: 'Hauptmann Brann', x: CX - 2.5, y: CY - 2.3, kind: 'guard', lines: ['Die Stadtwache braucht dich, Ritter.', 'In den Dungeons lauern die wahren Schätze.', 'Melde dich, wenn du einen Auftrag suchst.'] },
   { id: 'borin', name: 'Schmied Borin', x: CX - 3.5, y: CY + 3.6, kind: 'smith', lines: ['Gib mir dein Schwert, ich mache es schärfer.', 'Gutes Eisen hält ein Leben lang.', 'Hörst du den Amboss? Das ist Musik!'] },
 ];
-CAMPS.forEach((c, i) => NPCS.push({ id: 'scout' + i, name: c.scout, x: c.x - .5, y: c.y + 1.5, kind: 'scout', camp: i, lines: ['Setz dich ans Feuer und ruh dich aus.', 'Hier draußen ist man nie ganz allein.', 'Ich habe Spuren gesehen. Große Spuren.'] }));
+CAMPS.forEach((c, i) => NPCS.push({ id: 'scout' + i, name: c.scout, x: c.town ? c.x + 1.5 : c.x - .5, y: c.y + 1.5, kind: 'scout', camp: i, lines: c.town ? ['Ein warmes Bett und eine heiße Suppe, mehr braucht ein Ritter nicht.', 'Fällst du da draußen, wachst du hier wieder auf.', 'Die Abenteurer erzählen von einem Titanen, der vom Himmel steigt.'] : ['Setz dich ans Feuer und ruh dich aus.', 'Hier draußen ist man nie ganz allein.', 'Ich habe Spuren gesehen. Große Spuren.'] }));
+NPCS.push({ id: 'greif0', name: 'Greifenmeister Tamo', x: CX + 6.5, y: CY + 3.4, kind: 'travel', lines: ['Mein Greif bringt dich in jede Stadt, die du schon kennst.'] });
+NPCS.push({ id: 'guild', name: 'Gildenmeisterin Aldra', x: CX - 5.5, y: CY - 3.4, kind: 'guild', lines: ['Allein ist man stark, zusammen unbesiegbar.'] });
+TOWNS.forEach((t, k) => {
+  NPCS.push({ id: 'tm' + k, name: t.merchant, x: t.x + 3, y: t.y - 1.6, kind: 'merchant', lines: ['Waren aus aller Welt!', 'Für dich mache ich einen Sonderpreis.'] });
+  NPCS.push({ id: 'ts' + k, name: t.smith, x: t.x - 3.5, y: t.y + 3.6, kind: 'smith', lines: ['Mein Feuer brennt heißer als jedes andere.'] });
+  NPCS.push({ id: 'tg' + k, name: t.greif, x: t.x - 2, y: t.y - 2.4, kind: 'travel', lines: ['Mein Greif fliegt dich überall hin.'] });
+});
+NPCS.push({ id: 'ah', name: 'Auktionator Velten', x: TOWNS[0].x + 1.5, y: TOWNS[0].y + 4.2, kind: 'auction', lines: ['Kaufen und verkaufen, mit Abenteurern von der ganzen Insel.'] });
 const VILLAGER_LINES = [
   'Nachts sind die Skelette in den Ruinen besonders unruhig.', 'Hast du den Schleimkönig gesehen? Er soll riesig sein!', 'Mira hat die besten Tränke weit und breit.',
   'In der Spinnenhöhle im Süden krabbelt es fürchterlich.', 'Im Nordosten raucht der Berg. Dort wohnt der Drache.', 'Die alten Schreine geben dir die Kraft der Ahnen.',
@@ -281,29 +317,29 @@ const chickens = Array.from({ length: 5 }, (_, i) => ({ k: 'chicken', x: CX + 9 
 
 // ================= Gegenstände =================
 const NAMES = {
-  w: ['Rostiges Schwert', 'Eisenschwert', 'Stahlklinge', 'Runenklinge', 'Drachenzahn'],
-  a: ['Lederwams', 'Kettenhemd', 'Plattenpanzer', 'Runenharnisch', 'Drachenschuppe'],
-  s: ['Holzschild', 'Eisenschild', 'Turmschild', 'Runenschild', 'Drachenschild'],
+  w: ['Rostiges Schwert', 'Eisenschwert', 'Stahlklinge', 'Runenklinge', 'Drachenzahn', 'Mithrilklinge', 'Sternenklinge'],
+  a: ['Lederwams', 'Kettenhemd', 'Plattenpanzer', 'Runenharnisch', 'Drachenschuppe', 'Mithrilharnisch', 'Sternenpanzer'],
+  s: ['Holzschild', 'Eisenschild', 'Turmschild', 'Runenschild', 'Drachenschild', 'Mithrilschild', 'Sternenschild'],
 };
 const SLOT_NAMES = { w: 'Waffe', a: 'Rüstung', s: 'Schild' };
-const RARITY = ['Gewöhnlich', 'Selten', 'Episch', 'Legendär'];
-const RCOL = ['#e8e8e8', '#5aa8ff', '#c58af5', '#f3b04a'];
-const RM = [1, 1.3, 1.7, 2.3];
-const INV_MAX = 16;
+const RARITY = ['Gewöhnlich', 'Selten', 'Episch', 'Legendär', 'Mythisch'];
+const RCOL = ['#e8e8e8', '#5aa8ff', '#c58af5', '#f3b04a', '#ff5c7a'];
+const RM = [1, 1.3, 1.7, 2.3, 3];
+const INV_MAX = 24;
 function itemStats(it) {
   const m = RM[it.r] * (.9 + .2 * it.q);
   if (it.s === 'w') return { atk: Math.round((4 + it.t * 6) * m) };
   if (it.s === 'a') return { def: Math.round((2 + it.t * 4) * m), hp: Math.round(it.t * 12 * m) };
   return { def: Math.round((1 + it.t * 3) * m) };
 }
-const itemValue = it => Math.round((5 + it.t * 12) * [1, 2, 4, 10][it.r]);
+const itemValue = it => Math.round((5 + it.t * 12) * [1, 2, 4, 10, 25][it.r]);
 function validItem(it) {
-  return it && typeof it === 'object' && ['w', 'a', 's'].includes(it.s) && Number.isInteger(it.t) && it.t >= 0 && it.t <= 4 &&
-    Number.isInteger(it.r) && it.r >= 0 && it.r <= 3 && typeof it.q === 'number' && it.q >= 0 && it.q <= 1;
+  return it && typeof it === 'object' && ['w', 'a', 's'].includes(it.s) && Number.isInteger(it.t) && it.t >= 0 && it.t <= 6 &&
+    Number.isInteger(it.r) && it.r >= 0 && it.r <= 4 && typeof it.q === 'number' && it.q >= 0 && it.q <= 1;
 }
-function rollRarity(bonus) { const r = Math.random() - bonus; return r < .02 ? 3 : r < .12 ? 2 : r < .4 ? 1 : 0; }
+function rollRarity(bonus) { const r = Math.random() - bonus; return r < .004 ? 4 : r < .02 ? 3 : r < .12 ? 2 : r < .4 ? 1 : 0; }
 function rollItem(tier, bonus = 0) {
-  return { s: ['w', 'a', 's'][rint(0, 2)], t: clamp(tier + (Math.random() < .12 ? 1 : 0), 0, 4), r: rollRarity(bonus), q: Math.round(Math.random() * 100) / 100 };
+  return { s: ['w', 'a', 's'][rint(0, 2)], t: clamp(tier + (Math.random() < .12 ? 1 : 0) + (tier >= 4 && Math.random() < .3 ? 1 : 0), 0, 6), r: rollRarity(bonus), q: Math.round(Math.random() * 100) / 100 };
 }
 
 // ================= Zauber =================
@@ -323,7 +359,7 @@ const me = {
   nick: 'Ritter' + Math.floor(100 + Math.random() * 900), color: COLORS[Math.floor(Math.random() * COLORS.length)],
   xp: 0, gold: 20, potions: 3, kills: 0,
   inv: [], eq: { w: { s: 'w', t: 0, r: 0, q: .5 }, a: { s: 'a', t: 0, r: 0, q: .5 }, s: { s: 's', t: 0, r: 0, q: .5 } },
-  quest: { i: 0, n: 0 }, chests: {}, zones: 1, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
+  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
   stats: { chests: 0, champs: 0, dragon: 0, legend: 0, dungeons: 0 },
   hp: 60, mp: 40, dead: false, swing: 0, swingAt: -1e9, buffUntil: 0, hotUntil: 0, dashUntil: 0, invulnUntil: 0, dashX: 0, dashY: 0, whirlAt: -1e9,
 };
@@ -346,6 +382,10 @@ function applySave(s) {
   if (Number.isInteger(s.kills)) me.kills = Math.max(0, s.kills);
   if (Number.isInteger(s.zones)) me.zones = s.zones & 63;
   if (Number.isInteger(s.dclear)) me.dclear = s.dclear & 7;
+  if (Number.isInteger(s.towns)) me.towns = s.towns & 255;
+  if (typeof s.guild === 'string' && s.guild.length <= 20) me.guild = s.guild;
+  if (Number.isInteger(s.wb)) me.wb = Math.max(0, s.wb);
+  if (Array.isArray(s.ah)) me.ah = s.ah.filter(o => o && validItem(o.it) && Number.isFinite(o.p) && Number.isFinite(o.at)).slice(0, 6);
   if (Number.isInteger(s.camp) && s.camp >= -1 && s.camp < CAMPS.length) me.camp = s.camp;
   if (typeof s.pet === 'boolean') me.pet = s.pet;
   if (typeof s.horse === 'boolean') me.horse = s.horse;
