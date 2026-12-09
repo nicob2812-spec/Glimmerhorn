@@ -5,12 +5,14 @@ function draw(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const cam = camera(), s = cam.s, z = cam.zoom, world = scene === 'world';
-  ctx.fillStyle = world ? '#2f6f9f' : '#0b0807'; ctx.fillRect(0, 0, vw, vh);
+  if (!(typeof GC !== 'undefined' && GC.on && now > shakeUntil && MW * s >= vw && MH * s >= vh)) { ctx.fillStyle = world ? '#2f6f9f' : '#0b0807'; ctx.fillRect(0, 0, vw, vh); }
   const x0 = Math.max(0, Math.floor(cam.cx / s)), y0 = Math.max(0, Math.floor(cam.cy / s));
   const x1 = Math.min(MW - 1, Math.ceil((cam.cx + vw) / s)), y1 = Math.min(MH - 1, Math.ceil((cam.cy + vh) / s));
   const t0 = now / 1000;
+  const cached = window.groundLayer && groundLayer(cam, x0, y0, x1, y1, world);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = idx(x, y), g = GR[i], X = Math.floor(x * s - cam.cx), Y = Math.floor(y * s - cam.cy);
+    if (cached) { if (g === G.WATER || g === G.LAVA) groundAnim(x, y, g, X, Y, s, z, t0); continue; }
     ctx.drawImage(atlas, VAR[i] * TS, g * TS, TS, TS, X, Y, Math.ceil(s) + 1, Math.ceil(s) + 1);
     if (world) drawEdges(x, y, g, X, Y, Math.ceil(s) + 1);
     if (g === G.WATER) {
@@ -184,6 +186,14 @@ function drawParticles(now, cam) {
     ctx.globalAlpha = 1;
   }
 }
+// Weiche Lichtkreise einmal vorrendern statt jedes Bild neue Verläufe zu bauen
+const glowSprites = new Map();
+function glowSprite(col, mid) {
+  const k = col + '|' + (mid == null ? '' : mid); let c = glowSprites.get(k); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${col},1)`); if (mid != null) gr.addColorStop(.5, `rgba(${col},${mid})`); gr.addColorStop(1, `rgba(${col},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); glowSprites.set(k, c); return c;
+}
 function drawLighting(now, cam, dk) {
   if (dk < .02) return;
   const q = .5, l = lctx, s = cam.s, LW = lightCv.width, LH = lightCv.height;
@@ -193,8 +203,7 @@ function drawLighting(now, cam, dk) {
   const hole = (wx, wy, r, a) => {
     const X = (wx * s - cam.cx) * q, Y = (wy * s - cam.cy) * q, R = r * s * q;
     if (X < -R || Y < -R || X > LW + R || Y > LH + R) return;
-    const g = l.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.5, `rgba(0,0,0,${a * .6})`); g.addColorStop(1, 'rgba(0,0,0,0)');
-    l.fillStyle = g; l.fillRect(X - R, Y - R, 2 * R, 2 * R);
+    l.globalAlpha = a; l.drawImage(glowSprite('0,0,0', .6), X - R, Y - R, 2 * R, 2 * R); l.globalAlpha = 1;
   };
   hole(me.x, me.y - .5, scene === 'dungeon' ? 5 : 4.4, 1);
   if (scene === 'world') for (const p of peers.values()) if (!p.dg) hole(p.x, p.y - .5, 3.4, .9);
@@ -212,8 +221,7 @@ function drawLighting(now, cam, dk) {
   for (const L of LIGHTS) {
     const X = L.x * s - cam.cx, Y = L.y * s - cam.cy, R = L.r * s * .55;
     if (X < -R || Y < -R || X > vw + R || Y > vh + R) continue;
-    const g = ctx.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(${L.col},${.2 * dk + .04})`); g.addColorStop(1, `rgba(${L.col},0)`);
-    ctx.fillStyle = g; ctx.fillRect(X - R, Y - R, 2 * R, 2 * R);
+    ctx.globalAlpha = .2 * dk + .04; ctx.drawImage(glowSprite(L.col), X - R, Y - R, 2 * R, 2 * R); ctx.globalAlpha = 1;
   }
   for (const p of parts) if (p.glow) circ(ctx, p.x * s - cam.cx, p.y * s - cam.cy, 3 * cam.zoom, p.k === 'wisp' ? 'rgba(140,210,255,.5)' : 'rgba(255,200,120,.45)');
   ctx.restore();

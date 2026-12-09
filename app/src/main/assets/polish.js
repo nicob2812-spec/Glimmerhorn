@@ -46,8 +46,8 @@ drawLighting = function (now, cam, dk) {
           if (h < .45) continue;
           const wx = (gx + hash(gx * 11 + gy * 7) ) * cell + windX, wy = (gy + hash(gx * 5 + gy * 13)) * cell + windY;
           const X = wx * s - cam.cx, Y = wy * s - cam.cy, R = (6 + h * 8) * s;
-          const g = ctx.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(10,20,30,${a})`); g.addColorStop(.6, `rgba(10,20,30,${a * .6})`); g.addColorStop(1, 'rgba(10,20,30,0)');
-          ctx.save(); ctx.translate(X, Y); ctx.scale(1.6, 1); ctx.translate(-X, -Y); ctx.fillStyle = g; ctx.fillRect(X - R, Y - R, 2 * R, 2 * R); ctx.restore();
+          if (X + R * 1.6 < 0 || X - R * 1.6 > vw || Y + R < 0 || Y - R > vh) continue;
+          ctx.globalAlpha = a; ctx.drawImage(glowSprite('10,20,30', .6), X - R * 1.6, Y - R, R * 3.2, 2 * R); ctx.globalAlpha = 1;
         }
       }
     }

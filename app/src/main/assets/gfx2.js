@@ -372,6 +372,7 @@ function g2BuildTint() {
   dg.putImageData(di, 0, 0); lg.putImageData(li, 0, 0);
   g2Tint = { dark, light };
 }
+const g2Shadow = document.createElement('canvas');
 function afterGround(cam, now, x0, y0, x1, y1, world) {
   if (g2low()) return;
   const s = cam.s, z = cam.zoom;
@@ -381,20 +382,26 @@ function afterGround(cam, now, x0, y0, x1, y1, world) {
       const sx = Math.max(0, x0 - 1), sy = Math.max(0, y0 - 1), sw = Math.min(W, x1 + 2) - sx, sh = Math.min(H, y1 + 2) - sy;
       ctx.save(); ctx.imageSmoothingEnabled = true;
       const dx = (sx - .0) * s - cam.cx, dy = sy * s - cam.cy;
-      ctx.drawImage(g2Tint.dark, sx, sy, sw, sh, dx, dy, sw * s, sh * s);
-      ctx.globalAlpha = 1 - DI.dk; ctx.drawImage(g2Tint.light, sx, sy, sw, sh, dx, dy, sw * s, sh * s);
+      if (!window.__gcDark) ctx.drawImage(g2Tint.dark, sx, sy, sw, sh, dx, dy, sw * s, sh * s);
+      if (!window.__gcDark) { ctx.globalAlpha = 1 - DI.dk; ctx.drawImage(g2Tint.light, sx, sy, sw, sh, dx, dy, sw * s, sh * s); }
       ctx.restore();
     }
   }
   const sun = g2Sun(); if (!sun || sun.a < .02) return;
-  ctx.save(); ctx.globalAlpha = sun.a;
+  // Alle Schlagschatten in halber Auflösung auf eine Ebene, dann einmal abgedunkelt drüber (schneller, keine doppelt dunklen Überlappungen)
+  const SW = Math.max(1, Math.ceil(vw / 2)), SH = Math.max(1, Math.ceil(vh / 2));
+  if (g2Shadow.width !== SW || g2Shadow.height !== SH) { g2Shadow.width = SW; g2Shadow.height = SH; }
+  const sg = g2Shadow.getContext('2d'); sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, SW, SH);
+  let any = false;
   for (let y = Math.max(0, y0 - 1); y <= Math.min(MH - 1, y1 + 6); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(MW - 1, x1 + 5); x++) {
     const o = OB[idx(x, y)], sl = o && OBJ_SIL[o]; if (!sl) continue;
     const sp = OBJ[o], X = Math.floor(x * s - cam.cx), Y = Math.floor(y * s - cam.cy);
     const fx = X + sp.ox * z + sp.c.width * z / 2, fy = Y + (sp.oy + sl.foot) * z - (o === O.HOUSE ? 4 * z : 2 * z);
-    ctx.setTransform(dpr * z, 0, sun.kx * dpr * z, dpr * z * sun.ky, dpr * fx, dpr * fy);
-    ctx.drawImage(sl.c, -sl.c.width / 2, -sl.foot);
+    sg.setTransform(.5 * z, 0, sun.kx * .5 * z, .5 * z * sun.ky, .5 * fx, .5 * fy);
+    sg.drawImage(sl.c, -sl.c.width / 2, -sl.foot); any = true;
   }
+  if (!any) return;
+  ctx.save(); ctx.globalAlpha = sun.a; ctx.imageSmoothingEnabled = true; ctx.drawImage(g2Shadow, 0, 0, vw, vh);
   ctx.restore();
 }
 
@@ -416,6 +423,10 @@ const G2A = (() => {
   function ensure(w, h) { if (B.width < w || B.height < h) { B.width = S.width = Math.max(B.width, w); B.height = S.height = Math.max(B.height, h); } }
   // box: [links, oben, rechts, unten] in Vielfachen von z um den Fußpunkt
   function run(fn, self, args, X, Y, z, box, opt = {}) {
+    if (window.g2Allow && !g2Allow(X, Y, z)) {
+      if (!opt.pre) return fn.apply(self, args);
+      ctx.save(); opt.pre(ctx); try { return fn.apply(self, args); } finally { ctx.restore(); }
+    }
     const main = ctx, M = main.getTransform();
     const pts = [[X + box[0] * z, Y + box[1] * z], [X + box[2] * z, Y + box[1] * z], [X + box[0] * z, Y + box[3] * z], [X + box[2] * z, Y + box[3] * z]].map(([a, b]) => [M.a * a + M.c * b + M.e, M.b * a + M.d * b + M.f]);
     const mnx = Math.floor(Math.min(...pts.map(p => p[0]))) - 3, mny = Math.floor(Math.min(...pts.map(p => p[1]))) - 3;
