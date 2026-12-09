@@ -9,7 +9,7 @@ mit dir gegen den Sturmtitanen (alle 15 Minuten). Dazu zwei weitere Städte mit 
 drei Speicherplätze und Backup als Datei.
 
 App-Dateien in `assets/`: `app.js`/`app.css` (Handy-Bedienung), `edges.js` (Bodenübergänge), `bots.js` (Mitspieler und Chat),
-`towns.js` (Städte, Greif, Gilden, Auktionshaus, Weltboss), `meta.js` (Speicherplätze, Backup, Einführung).
+`towns.js` (Städte, Greif, Gilden, Auktionshaus, Weltboss), `meta.js` (Speicherplätze, Backup, Einführung), `classes.js` (Klassen, Skillbaum, Materialien, Werkbank, Begleiter), `quests.js` (Abgrund, Geschichte, Tagesaufträge, Erfolge, Einstellungen, Sturmwetter).
 
 ## APK bekommen
 Jeder Push auf `main` baut automatisch eine neue APK (GitHub Actions → „APK bauen“).

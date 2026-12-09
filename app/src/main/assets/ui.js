@@ -565,7 +565,7 @@ function tapWorld(e) {
 cv.addEventListener('pointerdown', e => {
   if (uiOpen()) return;
   const r = cv.getBoundingClientRect();
-  if (e.pointerType !== 'mouse' && e.clientX - r.left < r.width * .5 && !joy) {
+  if (e.pointerType !== 'mouse' && (window.__lefty ? r.right - e.clientX : e.clientX - r.left) < r.width * .5 && !joy) {
     joy = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, dx: 0, dy: 0 };
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     const j = $('joy'); j.style.left = joy.ox + 'px'; j.style.top = joy.oy + 'px'; j.hidden = false; $('knob').style.transform = '';
@@ -612,7 +612,7 @@ document.querySelectorAll('[data-emote]').forEach(b => b.addEventListener('click
 
 // ================= Speichern =================
 let saveTimer = 0, lastSaved = '', lastHall = '';
-function saveData() { return { v: 4, nick: me.nick, color: me.color, xp: me.xp, gold: me.gold, potions: me.potions, kills: me.kills, inv: me.inv, eq: me.eq, quest: me.quest, chests: me.chests, zones: me.zones, camp: me.camp, pet: me.pet, horse: me.horse, tal: me.tal, ach: me.ach, daily: me.daily, stats: me.stats, dclear: me.dclear, towns: me.towns, guild: me.guild, ah: me.ah, wb: me.wb }; }
+function saveData() { return { v: 4, nick: me.nick, color: me.color, xp: me.xp, gold: me.gold, potions: me.potions, kills: me.kills, inv: me.inv, eq: me.eq, quest: me.quest, chests: me.chests, zones: me.zones, camp: me.camp, pet: me.pet, horse: me.horse, tal: me.tal, ach: me.ach, daily: me.daily, stats: me.stats, dclear: me.dclear, towns: me.towns, guild: me.guild, ah: me.ah, wb: me.wb, cls: me.cls, sk: me.sk, mat: me.mat, abyss: me.abyss, story: me.story, sn: me.sn, dq: me.dq, petType: me.petType, pets: me.pets, crafted: me.crafted }; }
 function dirty() { checkAch(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 2500); if (sheet && sheet !== 'map' && sheet !== 'opts') renderSheet(); }
 async function save() {
   const data = saveData(), k = JSON.stringify(data);

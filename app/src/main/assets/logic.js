@@ -186,8 +186,9 @@ function announceKing() { toast('Der Schleimkönig ist im Grünland erschienen!'
 const FACE = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 function dealDamage(m, mult, opts = {}) {
   const now = performance.now();
-  const crit = !opts.noCrit && Math.random() < .12;
-  const dmg = Math.max(1, Math.round(atkNow() * mult * (opts.spell ? ST.spell : 1) * rnd(.88, 1.12) * (crit ? 1.8 : 1)));
+  const crit = !opts.noCrit && Math.random() < .12 + CB.crit;
+  const dmg = Math.max(1, Math.round(atkNow() * mult * (opts.spell ? ST.spell : 1) * rnd(.88, 1.12) * (crit ? CB.critM : 1)));
+  if (CB.leech && !opts.noCrit) me.hp = Math.min(ST.maxHp, me.hp + dmg * CB.leech);
   floatText(m.x + rnd(-.2, .2), m.y - (BOSS(m.t) ? 2.5 : 1), (crit ? 'Krit! ' : '') + dmg, opts.col || (crit ? '#ffd23a' : '#ffffff'), crit);
   effects.push({ k: 'spark', x: m.x, y: m.y - .4, t: now });
   m.hitAt = now;
@@ -223,7 +224,7 @@ function cast(i) {
   if (ST.lvl < sp.lvl) { toast(`${sp.name} lernst du auf Stufe ${sp.lvl}.`); return; }
   if (now < spellCd[i]) return;
   if (me.mp < sp.mp) { toast('Nicht genug Mana.'); return; }
-  me.mp -= sp.mp; spellCd[i] = now + sp.cd; dismount();
+  me.mp -= sp.mp; spellCd[i] = now + sp.cd * CB.cd[i]; dismount();
   if (sp.id === 'fire') {
     const tg = (target != null && findMon(target)) || nearestMonster(9);
     let vx = FACE[me.dir][0], vy = FACE[me.dir][1];
@@ -273,7 +274,7 @@ function dodge() {
   else { if (keys.has('left')) vx -= 1; if (keys.has('right')) vx += 1; if (keys.has('up')) vy -= 1; if (keys.has('down')) vy += 1; }
   if (!vx && !vy) { vx = FACE[me.dir][0]; vy = FACE[me.dir][1]; }
   const d = Math.hypot(vx, vy); me.dashX = vx / d; me.dashY = vy / d;
-  me.dashUntil = now + 220; me.invulnUntil = now + 380; dodgeCd = now + 1200;
+  me.dashUntil = now + 220; me.invulnUntil = now + 380; dodgeCd = now + 1200 * CB.dodge;
   path = []; sfx.dash();
 }
 function takeDamage(d, t) {
@@ -362,7 +363,7 @@ function handleKill(msg) {
 }
 function dropLoot(t, x, y, elite) {
   const def = MT[t], now = performance.now(), sc = () => rnd(-.6, .6);
-  drops.push({ k: 'g', v: rint(def.gold[0], def.gold[1]) * (elite ? 3 : 1), x: x + sc(), y: y + sc(), born: now });
+  drops.push({ k: 'g', v: Math.round(rint(def.gold[0], def.gold[1]) * (elite ? 3 : 1) * CB.gold), x: x + sc(), y: y + sc(), born: now });
   if (BOSS(t)) { drops.push({ k: 'i', it: rollItem(def.tier, .25), x: x + sc(), y: y + sc(), born: now }); drops.push({ k: 'i', it: rollItem(def.tier, .2), x: x + sc(), y: y + sc(), born: now }); }
   else if (elite) drops.push({ k: 'i', it: rollItem(def.tier, .12), x: x + sc(), y: y + sc(), born: now });
   else if (Math.random() < def.loot) drops.push({ k: 'i', it: rollItem(def.tier), x: x + sc(), y: y + sc(), born: now });
@@ -408,7 +409,7 @@ function drink() {
   if (me.dead || now - lastPotion < 800) return;
   if (me.potions <= 0) { toast('Keine Tränke mehr. Mira im Dorf verkauft welche.'); return; }
   if (me.hp >= ST.maxHp) { toast('Du bist schon bei voller Gesundheit.'); return; }
-  lastPotion = now; me.potions--; const heal = Math.round(ST.maxHp * .5); me.hp = Math.min(ST.maxHp, me.hp + heal);
+  lastPotion = now; me.potions--; const heal = Math.round(ST.maxHp * .5 * CB.pot); me.hp = Math.min(ST.maxHp, me.hp + heal);
   floatText(me.x, me.y - 1.2, '+' + heal, '#7bd35b'); sfx.drink(); sendPresence(); dirty();
   effects.push({ k: 'heal', x: me.x, y: me.y, t: now });
 }
@@ -489,6 +490,7 @@ function leaveDungeon() {
 }
 function dungeonCleared() {
   if (!dungeon || dungeon.cleared) return;
+  if (dungeon.def.abyss) return abyssCleared();
   dungeon.cleared = true;
   const b = dungeon.boss, def = dungeon.def;
   dungeon.chests.push({ i: 1100, x: b.cx - 1, y: b.cy - 1, tier: def.tier + 1, dungeon: true, opened: false, boss: true });
@@ -502,7 +504,8 @@ function dungeonCleared() {
 }
 function dungeonTick(dt, now) {
   const players = me.dead ? [] : [{ peer: myPeer, x: me.x, y: me.y }];
-  for (const m of DM.values()) { if (m.dead) continue; if (Math.abs(m.x - me.x) > 22 || Math.abs(m.y - me.y) > 16) continue; simOne(m, players, dt, now, 1.2, (tgt, dmg, mm) => takeDamage(dmg, mm.t)); }
+  const dmul = dungeon.dmgMul || 1;
+  for (const m of DM.values()) { if (m.dead) continue; if (Math.abs(m.x - me.x) > 22 || Math.abs(m.y - me.y) > 16) continue; simOne(m, players, dt, now, 1.2, (tgt, dmg, mm) => takeDamage(Math.round(dmg * dmul), mm.t)); }
   if (explored) { const r = 6, cx = Math.floor(me.x), cy = Math.floor(me.y); for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < DW && y < DH) explored[y * DW + x] = 1; }
 }
 
@@ -514,7 +517,7 @@ function petTick(dt, now) {
   const foe = now - pet.atkAt > 1300 ? nearestMonster(3.5, pet.x, pet.y) : null;
   if (foe && Math.hypot(foe.x - me.x, foe.y - me.y) < 6) {
     gx = foe.x - .7 * Math.sign(foe.x - pet.x || 1); gy = foe.y;
-    if (Math.hypot(foe.x - pet.x, foe.y - pet.y) < 1.1) { pet.atkAt = now; dealDamage(foe, .3, { noCrit: true, col: '#ffb070' }); }
+    if (Math.hypot(foe.x - pet.x, foe.y - pet.y) < 1.1) { pet.atkAt = now; dealDamage(foe, .3 * CB.petM, { noCrit: true, col: '#ffb070', freeze: CB.petFreeze && Math.random() < .25 }); }
   }
   const dx = gx - pet.x, dy = gy - pet.y, d = Math.hypot(dx, dy);
   if (d > 9) { pet.x = me.x; pet.y = me.y; }
@@ -639,7 +642,7 @@ function step(dt, now) {
     me.moving = len > 0;
     if (len) {
       vx /= len; vy /= len;
-      const spd = SPEED * (me.riding ? 1.75 : 1);
+      const spd = SPEED * CB.spd * (me.riding ? 1.75 : 1);
       const nx = me.x + vx * spd * mag * dt, ny = me.y + vy * spd * mag * dt;
       if (canStand(nx, me.y)) me.x = nx;
       if (canStand(me.x, ny)) me.y = ny;
@@ -652,7 +655,7 @@ function step(dt, now) {
     const safe = inSafe(me.x, me.y);
     const rate = safe ? .15 : (now - lastHurt > 6000 ? .03 : 0) + (now < me.hotUntil ? .04 : 0);
     if (rate && me.hp < ST.maxHp) me.hp = Math.min(ST.maxHp, me.hp + ST.maxHp * rate * dt);
-    me.mp = Math.min(ST.maxMp, me.mp + (safe ? 8 : 2.4) * dt);
+    me.mp = Math.min(ST.maxMp, me.mp + (safe ? 8 : 2.4) * CB.mpr * dt);
     pickDrops(now, dt);
   }
   for (const p of peers.values()) {

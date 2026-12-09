@@ -27,6 +27,8 @@ function shade(hex, f) {
   const out = `rgb(${r | 0},${g | 0},${b | 0})`; shadeCache.set(k, out); return out;
 }
 let scene = 'world';
+// Boni aus Klasse, Skills und Begleiter (App-Ausbau), wird in recalc gefüllt
+const CB = { crit: 0, critM: 1.8, spd: 1, cd: [1, 1, 1, 1], dodge: 1, leech: 0, gold: 1, xp: 1, mpr: 1, pot: 1, petM: 1, petFreeze: false };
 
 // ================= Tag, Nacht, Wetter =================
 const DAY_MS = 12 * 60000;
@@ -359,7 +361,7 @@ const me = {
   nick: 'Ritter' + Math.floor(100 + Math.random() * 900), color: COLORS[Math.floor(Math.random() * COLORS.length)],
   xp: 0, gold: 20, potions: 3, kills: 0,
   inv: [], eq: { w: { s: 'w', t: 0, r: 0, q: .5 }, a: { s: 'a', t: 0, r: 0, q: .5 }, s: { s: 's', t: 0, r: 0, q: .5 } },
-  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
+  quest: { i: 0, n: 0 }, chests: {}, zones: 1, towns: 0, guild: null, ah: [], wb: 0, cls: null, sk: {}, mat: {}, abyss: 0, story: 0, sn: 0, dq: null, petType: 'fuchs', pets: ['fuchs'], crafted: 0, camp: -1, pet: false, horse: false, riding: false, tal: { k: 0, z: 0, w: 0 }, ach: {}, dclear: 0, daily: null,
   stats: { chests: 0, champs: 0, dragon: 0, legend: 0, dungeons: 0 },
   hp: 60, mp: 40, dead: false, swing: 0, swingAt: -1e9, buffUntil: 0, hotUntil: 0, dashUntil: 0, invulnUntil: 0, dashX: 0, dashY: 0, whirlAt: -1e9,
 };
@@ -385,6 +387,13 @@ function applySave(s) {
   if (Number.isInteger(s.towns)) me.towns = s.towns & 255;
   if (typeof s.guild === 'string' && s.guild.length <= 20) me.guild = s.guild;
   if (Number.isInteger(s.wb)) me.wb = Math.max(0, s.wb);
+  if (['krieger', 'magier', 'jaeger'].includes(s.cls)) me.cls = s.cls;
+  if (s.sk && typeof s.sk === 'object') { me.sk = {}; for (const k in s.sk) if (Number.isInteger(s.sk[k])) me.sk[k] = clamp(s.sk[k], 0, 3); }
+  if (s.mat && typeof s.mat === 'object') { me.mat = {}; for (const k in s.mat) if (Number.isInteger(s.mat[k])) me.mat[k] = clamp(s.mat[k], 0, 999); }
+  for (const k of ['abyss', 'story', 'sn', 'crafted']) if (Number.isInteger(s[k])) me[k] = Math.max(0, s[k]);
+  if (s.dq && typeof s.dq.d === 'string' && Array.isArray(s.dq.list)) me.dq = s.dq;
+  if (Array.isArray(s.pets)) me.pets = s.pets.filter(p => typeof p === 'string').slice(0, 8);
+  if (typeof s.petType === 'string') me.petType = s.petType;
   if (Array.isArray(s.ah)) me.ah = s.ah.filter(o => o && validItem(o.it) && Number.isFinite(o.p) && Number.isFinite(o.at)).slice(0, 6);
   if (Number.isInteger(s.camp) && s.camp >= -1 && s.camp < CAMPS.length) me.camp = s.camp;
   if (typeof s.pet === 'boolean') me.pet = s.pet;
@@ -411,8 +420,10 @@ const atkNow = () => Math.round(ST.atk * (buffOn() ? 1.25 : 1));
 // ================= Ton und Musik =================
 let actx = null, muted = !!local.get('mute'), musicOff = !!local.get('musicoff'), audioReady = false;
 function ac() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); return actx; }
+let inMusic = false;
 function tone(freq, dur = .08, type = 'square', vol = .05, delay = 0, slide = 0, attack = 0) {
   if (muted || !audioReady) return;
+  vol *= inMusic ? (window.__mvol ?? 1) : (window.__vol ?? 1); if (vol <= .0002) return;
   try {
     const a = ac(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
@@ -451,7 +462,9 @@ const SCALES = { village: [60, 64, 67, 69, 72, 74], 0: [60, 62, 64, 67, 69, 72],
 let beat = 0, curZoneKey = 'village', curBiome = 0;
 function musicTick() {
   if (muted || musicOff || !audioReady || document.hidden) return;
-  beat++;
+  beat++; inMusic = true; try { musicBody(); } finally { inMusic = false; }
+}
+function musicBody() {
   const sc = SCALES[curZoneKey] || SCALES[curBiome] || SCALES[0], down = (DI.night || scene === 'dungeon') ? -12 : 0;
   if (Math.random() < (DI.night || scene === 'dungeon' ? .35 : .5)) tone(midi(pick(sc) + down), .7, 'triangle', .018, 0, 0, .01);
   if (beat % 8 === 0) for (const k of [0, 2, 4]) tone(midi(sc[k % sc.length] - 12 + down), 3.2, 'sine', .014, 0, 0, .8);

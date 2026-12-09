@@ -127,7 +127,7 @@ const faceCv = document.getElementById('face'), faceCtx = faceCv.getContext('2d'
 const lightCv = document.createElement('canvas'), lctx = lightCv.getContext('2d');
 let vw = 0, vh = 0, dpr = 1, shakeX = 0, shakeY = 0, shakeUntil = 0, shakeAmp = 0;
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  dpr = Math.min(window.devicePixelRatio || 1, (() => { try { return localStorage.getItem('glimmer2-gfxlow') === 'true'; } catch (e) { return false; } })() ? 1 : 2);
   vw = gameEl.clientWidth; vh = gameEl.clientHeight;
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
   lightCv.width = Math.max(1, Math.ceil(vw / 2)); lightCv.height = Math.max(1, Math.ceil(vh / 2));

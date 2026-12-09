@@ -99,3 +99,26 @@ input { -webkit-user-select: text; user-select: text; }
 .tut-card p { margin: 0; font-size: 1rem; }
 .tut-card .row { justify-content: flex-end; }
 input[type=range] { width: 100%; accent-color: var(--gold); height: 32px; }
+
+/* ---- v1.0.5: Klassen, Crafting, Story, Einstellungen ---- */
+.class-card { text-align: left; border-width: 2px; color: var(--text); cursor: pointer; }
+.class-card:disabled { opacity: .55; }
+.class-card h3 { margin: 0; }
+.card.talent { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.card.talent h3 { margin: 0; font-size: 1rem; }
+.pips { color: var(--gold); letter-spacing: 3px; font-size: .9rem; }
+.mats { display: flex; flex-wrap: wrap; gap: 6px; }
+.mat { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,.3); border: 1px solid rgba(107,79,54,.6); border-radius: 8px; padding: 4px 8px; font-size: .85rem; }
+.mat i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.5); }
+.card.story { border-color: var(--gold); background: linear-gradient(rgba(246,220,148,.08), rgba(0,0,0,.25)); }
+.dlg { position: absolute; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: linear-gradient(transparent 40%, rgba(0,0,0,.55)); padding: 0 calc(16px + var(--sr)) calc(14px + var(--sb)) calc(16px + var(--sl)); }
+.dlg-card { width: min(640px, 100%); background: linear-gradient(#2f2219, #1d1510); border: 2px solid var(--gold); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.6); animation: dlgIn .2s ease-out; }
+.dlg-card b { font-family: var(--f-display); color: var(--gold); font-size: 1.05rem; }
+.dlg-card p { margin: 0; line-height: 1.45; }
+.dlg-card .btn { justify-self: end; }
+@keyframes dlgIn { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.game.lefty .actions { right: auto; left: calc(12px + var(--sl)); transform-origin: bottom left; transform: scale(var(--as, 1)) scaleX(-1) translateX(-100%) !important; }
+.game.lefty .act { transform: scaleX(-1); }
+.game.lefty .joyhint { left: auto; right: calc(36px + var(--sr)); }
+.game.gfxlow .vignette { display: none; }
+.game.lefty .feed { left: auto; right: calc(10px + var(--sr)); top: calc(136px + var(--st)); text-align: right; }
