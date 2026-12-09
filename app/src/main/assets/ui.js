@@ -119,10 +119,15 @@ function draw(now) {
     const tw = ctx.measureText(h.label).width, ty = h.Y - 62 * h.z;
     if (!h.villager || Math.hypot(h.X - (me.x * s - cam.cx), h.Y - (me.y * s - cam.cy)) < 5 * s) {
       ctx.fillStyle = h.sign ? 'rgba(80,40,120,.85)' : h.npc ? 'rgba(120,80,20,.85)' : h.villager ? 'rgba(60,60,60,.6)' : h.mine ? 'rgba(140,58,47,.9)' : 'rgba(16,20,18,.7)';
-      ctx.beginPath(); ctx.roundRect(h.X - tw / 2 - 5, ty - 11 * h.z, tw + 10, 15 * h.z, 4); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.fillText(h.label, h.X, ty);
+      const px = h.X - tw / 2 - 6, py = ty - 11.5 * h.z, pw = tw + 12, ph = 16 * h.z;
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.beginPath(); ctx.roundRect(px + 1, py + 1, pw - 2, ph * .45, [4, 4, 1, 1]); ctx.fill();
+      ctx.strokeStyle = h.sign ? 'rgba(200,160,255,.75)' : h.npc ? 'rgba(255,214,120,.85)' : h.mine ? 'rgba(255,190,140,.8)' : h.villager ? 'rgba(255,255,255,.18)' : 'rgba(201,154,62,.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(px + .5, py + .5, pw - 1, ph - 1, 5); ctx.stroke();
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(h.label, h.X, ty + 1);
+      ctx.fillStyle = h.npc ? '#ffe9b0' : '#fff'; ctx.fillText(h.label, h.X, ty);
     }
-    if (h.hp != null && h.hp < 100) { const bw = 28 * h.z; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(h.X - bw / 2, ty + 5 * h.z, bw, 4 * h.z); ctx.fillStyle = '#e5533f'; ctx.fillRect(h.X - bw / 2, ty + 5 * h.z, bw * h.hp / 100, 4 * h.z); }
+    if (h.hp != null && h.hp < 100) { const bw = 30 * h.z, bx = h.X - bw / 2, by = ty + 6 * h.z, bh = 4 * h.z; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.beginPath(); ctx.roundRect(bx - 1, by - 1, bw + 2, bh + 2, 2); ctx.fill(); const hg = ctx.createLinearGradient(0, by, 0, by + bh); hg.addColorStop(0, '#ff8a6a'); hg.addColorStop(1, '#b8321f'); ctx.fillStyle = hg; ctx.fillRect(bx, by, bw * Math.max(0, h.hp) / 100, bh); }
     if (!h.id) continue;
     const b = bubbles.get(h.id); if (b && b.until > now) drawBubble(h.X, ty - 14 * h.z, b.text, h.z);
     const e = emotes.get(h.id);
@@ -217,7 +222,8 @@ function drawBubble(X, Y, text, z) {
   for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > 170 && line) { lines.push(line); line = w; } else line = t; }
   if (line) lines.push(line);
   const shown = lines.slice(0, 4), bw = Math.min(190, Math.max(...shown.map(l => ctx.measureText(l).width)) + 14), bh = shown.length * 16 * z + 8, bx = X - bw / 2, by = Y - bh;
-  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(bx + 2, by + 3, bw, bh, 7); ctx.fill();
+  ctx.fillStyle = '#fff8ea'; ctx.strokeStyle = 'rgba(120,80,30,.55)'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(X - 5, by + bh); ctx.lineTo(X, by + bh + 6); ctx.lineTo(X + 5, by + bh); ctx.fill();
   ctx.fillStyle = '#1d2520'; ctx.textAlign = 'center'; shown.forEach((l, i) => ctx.fillText(l, X, by + 15 * z + i * 16 * z));
