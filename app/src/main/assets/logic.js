@@ -472,7 +472,7 @@ function enterDungeon(def) {
   me.x = dungeon.start.cx + .5; me.y = dungeon.start.cy + 1.5; pet.x = me.x - 1; pet.y = me.y;
   DM.clear(); dungeon.spawns.forEach((s, i) => DM.set(i, newMonster(i, s, null, true)));
   drops.length = 0; projs.length = 0; parts.length = 0; critters.length = 0; birds.length = 0; target = null; path = []; pendingInteract = null;
-  explored = new Uint8Array(DW * DH); mini.width = DW; mini.height = DH;
+  explored = new Uint8Array(MW * MH); mini.width = MW; mini.height = MH;
   if (room) room.presence({ dg: def.id + 1, away: 1 }).catch(() => {});
   elect(); sfx.portal(); zoneShown = '';
   addSys(`Du betrittst ${def.name}. Besiege den Boss am Ende.`);
@@ -506,7 +506,7 @@ function dungeonTick(dt, now) {
   const players = me.dead ? [] : [{ peer: myPeer, x: me.x, y: me.y }];
   const dmul = dungeon.dmgMul || 1;
   for (const m of DM.values()) { if (m.dead) continue; if (Math.abs(m.x - me.x) > 22 || Math.abs(m.y - me.y) > 16) continue; simOne(m, players, dt, now, 1.2, (tgt, dmg, mm) => takeDamage(Math.round(dmg * dmul), mm.t)); }
-  if (explored) { const r = 6, cx = Math.floor(me.x), cy = Math.floor(me.y); for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < DW && y < DH) explored[y * DW + x] = 1; }
+  if (explored) { const r = 6, cx = Math.floor(me.x), cy = Math.floor(me.y); for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < MW && y < MH) explored[y * MW + x] = 1; }
 }
 
 // ================= Begleiter =================
@@ -803,7 +803,7 @@ function lifeTick(dt, now) {
   }
   for (const n of NPCS) {
     if (!n.said) n.said = 0;
-    if (Math.hypot(n.x - me.x, n.y - me.y) < 2.6 && now - n.said > 16000) { n.said = now; bubbles.set('n' + n.id, { text: pick(n.lines), until: now + 4500 }); }
+    if (n.lines && n.lines.length && Math.hypot(n.x - me.x, n.y - me.y) < 2.6 && now - n.said > 16000) { n.said = now; bubbles.set('n' + n.id, { text: pick(n.lines), until: now + 4500 }); }
   }
   for (const c of chickens) {
     if (now > c.until) { c.until = now + rnd(800, 2600); if (Math.random() < .5) { c.tx = CX + 10 + rnd(-3, 3); c.ty = CY + 4.5 + rnd(-2, 2); } else c.peck = now + 500; }

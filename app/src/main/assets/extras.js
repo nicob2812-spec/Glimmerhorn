@@ -18,7 +18,7 @@ applySave = function (s) { const r = _applySaveX.apply(this, arguments); applyX(
 try { const sv = local.get('save'); if (sv) applyX(sv.xtra); } catch (e) {}
 
 // ---------- NPCs ----------
-addNpc({ id: 'board', name: 'Kopfgeldbrett', x: CX - 4.5, y: CY + 1.6, kind: 'bounty', look: {}, lines: [] });
+addNpc({ id: 'board', name: 'Kopfgeldbrett', x: CX - 4.5, y: CY + 1.6, kind: 'bounty', look: {}, lines: ['Neue Aufträge jeden Tag!'] });
 const _drawNpcX = drawNpc;
 drawNpc = function (n, X, Y, z, now) {
   if (n.kind === 'bounty') {

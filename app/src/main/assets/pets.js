@@ -3,7 +3,7 @@
 function defaultMon() { return { started: 0, team: [], box: [], seen: {}, caught: {}, cr: { b: 0, g: 0, m: 0 }, it: { heal: 0, lure: 0, candy: 0 }, nid: 1, follow: 0, badges: 0, tr: {}, tower: 0, towerBest: 0, eggs: [], work: [], workAt: 0, breed: null, steps: 0, legT: {}, ms: 0, wins: 0, caughtN: 0, shinyN: 0, evoN: 0, lureUntil: 0, fd: '', alphaT: {} }; }
 me.mon = defaultMon();
 const MON_MAX_TEAM = 6;
-const monStats = c => { const b = SP[c.s].b, iv = c.iv || 0, L = c.lv; const f = (v, add) => Math.floor((v * 2 + iv * 6) * L / 100) + add; return { hp: f(b[0], L + 10), atk: f(b[1], 5), def: f(b[2], 5), spd: f(b[3], 5) }; };
+const monStats = c => { const b = SP[c.s].b, iv = c.iv || 0, L = c.lv; const f = (v, add) => Math.floor((v * 2 + iv * 6) * L / 100) + add; const r = { hp: f(b[0], L + 10), atk: f(b[1], 5), def: f(b[2], 5), spd: f(b[3], 5) }; return window.monStatMod ? window.monStatMod(c, r) : r; };
 const monXpNeed = L => Math.round(3 * L * L + 20);
 const monName = c => c.nk || SP[c.s].n;
 const rollIv = () => { const r = Math.random(); return r < .4 ? 1 : r < .7 ? 2 : r < .88 ? 3 : r < .97 ? 4 : 5; };
@@ -17,6 +17,7 @@ const allMons = () => me.mon.team.concat(me.mon.box);
 const monByU = u => allMons().find(c => c.u === u) || null;
 function monFollow() { if (!me.mon.started || !me.mon.follow) return null; const c = me.mon.team.find(x => x.u === me.mon.follow); return c || null; }
 window.monFollow = monFollow;
+window.wildScene = () => scene === 'world';
 function dexSee(sid) { if (!me.mon.seen[sid]) { me.mon.seen[sid] = 1; } }
 function dexCatch(sid) { dexSee(sid); if (!me.mon.caught[sid]) { me.mon.caught[sid] = 1; return true; } return false; }
 const caughtCount = () => Object.keys(me.mon.caught).length;
@@ -420,6 +421,7 @@ function validMon(c) { return c && typeof c === 'object' && SP[c.s] && Number.is
 function cleanMon(c) {
   const o = { u: c.u | 0, s: c.s, lv: c.lv, xp: Math.max(0, Number(c.xp) || 0), iv: clamp(c.iv | 0, 1, 5), sh: c.sh ? 1 : 0, mv: Array.isArray(c.mv) ? c.mv.filter(m => MOVES[m]).slice(0, 4) : [] };
   if (typeof c.nk === 'string' && c.nk.length <= 14) o.nk = c.nk;
+  if (window.cleanMonX) window.cleanMonX(c, o);
   if (!o.mv.length) o.mv = movesAt(o.s, o.lv).length ? movesAt(o.s, o.lv) : ['rempler'];
   o.hp = clamp(Number.isFinite(c.hp) ? Math.round(c.hp) : 0, 0, monStats(o).hp); return o;
 }

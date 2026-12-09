@@ -128,3 +128,22 @@
 .card.bounty.got { opacity: .55; }
 .card.bounty .btn { align-self: flex-start; margin-top: 3px; }
 .rt-banner.ev { top: auto; bottom: calc(14px + var(--sb, 0px)); background: linear-gradient(180deg, #7a2a5a, #4a1438); box-shadow: 0 0 0 1.5px #ff8ad8, 0 0 18px rgba(255,138,216,.35); }
+/* hof.js */
+.card.base-st { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px 12px; }
+.card.base-st .btn { align-self: flex-start; }
+.fuse-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.fuse-row .mon-card { flex: 1; min-height: 90px; }
+.fuse-plus { font: 1.6rem var(--f-display); color: #e8c060; }
+.fish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; }
+.fish-card { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 10px; background: rgba(0,0,0,.28); box-shadow: 0 0 0 1px rgba(201,154,62,.35); }
+.fish-card i { width: 26px; height: 10px; border-radius: 6px; display: block; }
+.fish-card.no { opacity: .55; }
+.mgear { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.mg-slot { display: flex; flex-direction: column; gap: 4px; padding: 7px 9px; border-radius: 10px; background: rgba(0,0,0,.25); box-shadow: 0 0 0 1px rgba(201,154,62,.3); }
+.mg-slot .btn { min-height: 30px; padding: 3px 8px; font-size: .75rem; }
+.shop-item.bm { box-shadow: 0 0 0 1.5px #6a3a9a, inset 0 1px 0 rgba(220,180,255,.1), 0 3px 6px rgba(0,0,0,.35); background: linear-gradient(180deg, rgba(150,90,220,.12), rgba(0,0,0,.35)); }
+/* isle.js */
+.card.tmap { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; padding: 10px; }
+.tmap-cv { width: 110px; height: 110px; image-rendering: pixelated; border-radius: 8px; box-shadow: 0 0 0 2px #8a6a32, 0 3px 8px rgba(0,0,0,.4); flex: none; }
+.card.tmap p { margin: 4px 0; }
+.rt-banner.raid { background: linear-gradient(180deg, #8a2a1a, #4a140c); box-shadow: 0 0 0 1.5px #ff8a5a, 0 0 18px rgba(255,120,60,.35); }

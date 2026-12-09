@@ -233,10 +233,10 @@ function drawBubble(X, Y, text, z) {
 function paintMap(g, big) {
   g.imageSmoothingEnabled = false;
   if (scene === 'dungeon') {
-    g.fillStyle = '#0b0807'; g.fillRect(0, 0, DW, DH);
-    for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) { if (!explored[y * DW + x]) continue; const gg = GR[y * DW + x]; g.fillStyle = GWALL.has(gg) ? '#2a2420' : '#7a6a5a'; g.fillRect(x, y, 1, 1); if (OB[y * DW + x] === O.PORTAL) { g.fillStyle = '#c58af5'; g.fillRect(x - 1, y - 1, 3, 3); } }
-    for (const c of dungeon.chests) if (explored[c.y * DW + c.x] && !c.opened) { g.fillStyle = '#ffd23a'; g.fillRect(c.x, c.y, 1, 1); }
-    for (const m of viewMonsters()) if (explored[Math.floor(m.y) * DW + Math.floor(m.x)]) { g.fillStyle = BOSS(m.t) ? '#ffde59' : '#e5533f'; const r = BOSS(m.t) ? 3 : 1; g.fillRect(Math.round(m.x) - (r >> 1), Math.round(m.y) - (r >> 1), r, r); }
+    g.fillStyle = '#0b0807'; g.fillRect(0, 0, MW, MH);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { if (!explored[y * MW + x]) continue; const gg = GR[y * MW + x]; g.fillStyle = GWALL.has(gg) ? '#2a2420' : '#7a6a5a'; g.fillRect(x, y, 1, 1); if (OB[y * MW + x] === O.PORTAL) { g.fillStyle = '#c58af5'; g.fillRect(x - 1, y - 1, 3, 3); } }
+    for (const c of dungeon.chests) if (explored[c.y * MW + c.x] && !c.opened) { g.fillStyle = '#ffd23a'; g.fillRect(c.x, c.y, 1, 1); }
+    for (const m of viewMonsters()) if (explored[Math.floor(m.y) * MW + Math.floor(m.x)]) { g.fillStyle = BOSS(m.t) ? '#ffde59' : '#e5533f'; const r = BOSS(m.t) ? 3 : 1; g.fillRect(Math.round(m.x) - (r >> 1), Math.round(m.y) - (r >> 1), r, r); }
   } else {
     g.drawImage(mmBase, 0, 0);
     if (DI.dk > .05) { g.fillStyle = `rgba(10,14,42,${DI.dk * .5})`; g.fillRect(0, 0, W, H); }
@@ -458,7 +458,7 @@ function renderChat(body) {
   body.append(b, c);
 }
 function renderMap(body) {
-  const box = el('div', 'mapbox'), c = el('canvas'); c.id = 'bigmap'; c.width = scene === 'dungeon' ? DW : W; c.height = scene === 'dungeon' ? DH : H; box.append(c);
+  const box = el('div', 'mapbox'), c = el('canvas'); c.id = 'bigmap'; c.width = scene === 'dungeon' ? MW : W; c.height = scene === 'dungeon' ? MH : H; box.append(c);
   paintMap(c.getContext('2d'), true);
   const lg = el('div', 'legend');
   for (const [col, t] of [['#ffffff', 'Du'], ['#e5533f', 'Monster'], ['#ffb02a', 'Champion'], ['#ffde59', 'Boss'], ['#ffd23a', 'Truhe'], ['#ff8a3a', 'Lager'], ['#78e6ff', 'Schrein'], ['#c58af5', 'Dungeon']]) { const s = el('span'); const i = el('i'); i.style.background = col; s.append(i, document.createTextNode(t)); lg.append(s); }

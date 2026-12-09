@@ -70,7 +70,7 @@ function knightHit(w, mult, opts = {}) {
 const _attackRT = attack;
 attack = function (now) {
   const was = lastAtk; const r = _attackRT.apply(this, arguments);
-  if (lastAtk === was || scene !== 'world') return r;
+  if (lastAtk === was || !wildScene()) return r;
   const fv = FACE[me.dir]; let hits = 0, crits = 0;
   // zur nächsten Kreatur drehen, wenn kein Monster in Reichweite
   if (!nearestMonster(1.7)) { const nw = nearWild(1.7); if (nw) { const dx = nw.x - me.x, dy = nw.y - me.y; me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); } }
@@ -83,7 +83,7 @@ function nearWild(range, x = me.x, y = me.y, filter) { let b = null, bd = range;
 const _castRT = cast;
 cast = function (i) {
   const sp = SPELLS[i], before = me.mp; const r = _castRT.apply(this, arguments);
-  if (!sp || me.mp >= before || scene !== 'world') return r;
+  if (!sp || me.mp >= before || !wildScene()) return r;
   if (sp.id === 'whirl') for (const w of WILD.slice()) if (w.c && !w.catching && Math.hypot(w.x - me.x, w.y - me.y) < 2.2) knightHit(w, 1.3, { spell: true });
   if (sp.id === 'frost') for (const w of WILD.slice()) if (w.c && !w.catching && Math.hypot(w.x - me.x, w.y - me.y) < 3.2) { knightHit(w, .9, { spell: true, col: '#bfeaff' }); w.frozen = performance.now() + 3000; }
   if (sp.id === 'fire' && !nearestMonster(9)) { const nw = nearWild(9); const p = projs[projs.length - 1]; if (nw && p && p.mine) { const dx = nw.x - me.x, dy = nw.y - .4 - (me.y - .5), d = Math.hypot(dx, dy) || 1; p.vx = dx / d * 9; p.vy = dy / d * 9; } }
@@ -95,11 +95,11 @@ updateProjs = function (dt, now) {
   return _updateProjsRT.apply(this, arguments);
 };
 const _explodeRT = explode;
-explode = function (p, now) { const r = _explodeRT.apply(this, arguments); if (p.mine && scene === 'world') for (const w of WILD.slice()) if (w.c && !w.catching && Math.hypot(w.x - p.x, w.y - .4 - p.y) < 1.8) knightHit(w, 1.6, { spell: true, col: '#ffb27a' }); return r; };
+explode = function (p, now) { const r = _explodeRT.apply(this, arguments); if (p.mine && wildScene()) for (const w of WILD.slice()) if (w.c && !w.catching && Math.hypot(w.x - p.x, w.y - .4 - p.y) < 1.8) knightHit(w, 1.6, { spell: true, col: '#ffb27a' }); return r; };
 
 // ---------- Verhalten der wilden Kreaturen ----------
 wildTick = function (dt, now) {
-  if (scene !== 'world' || !me.mon.started) { if (scene !== 'world') WILD.length = 0; return; }
+  if (!wildScene() || !me.mon.started) { if (!wildScene()) WILD.length = 0; return; }
   if (now > wildNext && !RT) { wildNext = now + (lureOn() ? 700 : 1500); spawnWild(); }
   const pal = monFollow(), palOk = pal && pal.hp > 0;
   for (let i = WILD.length - 1; i >= 0; i--) {
@@ -170,7 +170,7 @@ function palFaint(c) {
 const _petTickRT = petTick;
 petTick = function (dt, now) {
   const c = monFollow();
-  if (c && c.hp > 0 && scene === 'world') {
+  if (c && c.hp > 0 && wildScene()) {
     const tg = nearWild(7, me.x, me.y, w => w.aggro || w === rtLastTarget);
     if (tg && !tg.catching) { palFight(c, tg, dt, now); return; }
   }
@@ -253,7 +253,7 @@ function caughtWild(w) {
   sw.addEventListener('click', () => { const ks = ['b', 'g', 'm'].filter(k => me.mon.cr[k] > 0); if (!ks.length) return; const i = ks.indexOf(rtCrys); rtCrys = ks[(i + 1) % ks.length]; sfx.clang(); upd(true); });
   let last = '';
   function upd(force) {
-    const w = me.mon && me.mon.started && scene === 'world' && !me.dead ? catchTarget() : null, k = w ? bestCrys() : null;
+    const w = me.mon && me.mon.started && wildScene() && !me.dead ? catchTarget() : null, k = w ? bestCrys() : null;
     const key = w ? `${k}|${Math.round(catchP(wildMake(w), k || 'b') * 100)}|${k ? me.mon.cr[k] : 0}` : '';
     if (key === last && !force) return; last = key;
     b.hidden = sw.hidden = !w;
@@ -283,7 +283,7 @@ function drawGem(X, Y, z, k, rot, glow) {
   ctx.restore();
 }
 window.extraEnts = function (list, x0, y0, x1, y1, world) {
-  if (!world || !me.mon) return;
+  if (!wildScene() || !me.mon) return;
   const now = performance.now();
   crysTick(now);
   for (const w of WILD) if (w.x > x0 - 3 && w.x < x1 + 3 && w.y > y0 - 3 && w.y < y1 + 4) list.push({ y: w.y, k: 'x', draw: (s, cam, z, nw) => {
@@ -476,7 +476,7 @@ function usePartnerSkill() {
   acts.append(b); b.addEventListener('click', usePartnerSkill);
   let lk = '';
   setInterval(() => {
-    const c = me.mon && me.mon.started && scene === 'world' ? monFollow() : null; b.hidden = !c; if (!c) return;
+    const c = me.mon && me.mon.started && wildScene() ? monFollow() : null; b.hidden = !c; if (!c) return;
     const left = Math.max(0, pskillAt - performance.now()), cd = PSKILL[SP[c.s].el].cd;
     b.style.setProperty('--cd', (left / cd * 100) + '%'); b.style.setProperty('--elc', ELEM[SP[c.s].el].col); b.classList.toggle('ko', c.hp <= 0);
     b.title = PSKILL[SP[c.s].el].n;
@@ -493,7 +493,7 @@ const rideCre = () => { const c = monFollow(); return c && c.hp > 0 && rideable(
 const _toggleRideR = toggleRide;
 toggleRide = function () {
   const c = rideCre();
-  if (c && scene === 'world' && !me.dead) { me.riding = !me.riding; if (me.riding) { tone(330, .3, 'sawtooth', .03, 0, 1.4); toast(`Du reitest auf ${monName(c)}!`); } sendPresence(); return; }
+  if (c && wildScene() && !me.dead) { me.riding = !me.riding; if (me.riding) { tone(330, .3, 'sawtooth', .03, 0, 1.4); toast(`Du reitest auf ${monName(c)}!`); } sendPresence(); return; }
   return _toggleRideR.apply(this, arguments);
 };
 const _drawMyHorseR = window.drawMyHorse;
