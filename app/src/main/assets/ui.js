@@ -93,7 +93,7 @@ function draw(now) {
       if (me.riding) { if (me.dir === 1) me.hface = 1; else if (me.dir === 3) me.hface = -1; (window.drawMyHorse || drawHorse)(X, Y, z, me.hface || 1, me.moving, now); }
       const KY = me.riding ? Y - 11 * z : Y;
       drawKnight(X, KY, z, { ...gearLook(), dir: me.dir, color: me.color, a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
-      heads.push({ X, Y: KY, label: `${me.nick}  ${ST.lvl}`, mine: true, id: 'me', z });
+      heads.push({ X, Y: KY, label: window.myLabel ? window.myLabel() : `${me.nick}  ${ST.lvl}`, mine: true, id: 'me', z });
     }
   }
   if (target != null) { const m = findMon(target); if (m) { const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; ctx.strokeStyle = 'rgba(255,90,70,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, (BOSS(m.t) ? 26 : 12) * z, (BOSS(m.t) ? 8 : 4) * z, 0, 0, Math.PI * 2); ctx.stroke(); } }

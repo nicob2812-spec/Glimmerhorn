@@ -1,6 +1,6 @@
 'use strict';
 // ================= Kreaturen: Sammeln, Team, Welt, Bändiger, Hof =================
-function defaultMon() { return { started: 0, team: [], box: [], seen: {}, caught: {}, cr: { b: 0, g: 0, m: 0 }, it: { heal: 0, lure: 0, candy: 0 }, nid: 1, follow: 0, badges: 0, tr: {}, tower: 0, towerBest: 0, eggs: [], work: [], workAt: 0, breed: null, steps: 0, legT: {}, ms: 0, wins: 0, caughtN: 0, shinyN: 0, evoN: 0, lureUntil: 0, fd: '' }; }
+function defaultMon() { return { started: 0, team: [], box: [], seen: {}, caught: {}, cr: { b: 0, g: 0, m: 0 }, it: { heal: 0, lure: 0, candy: 0 }, nid: 1, follow: 0, badges: 0, tr: {}, tower: 0, towerBest: 0, eggs: [], work: [], workAt: 0, breed: null, steps: 0, legT: {}, ms: 0, wins: 0, caughtN: 0, shinyN: 0, evoN: 0, lureUntil: 0, fd: '', alphaT: {} }; }
 me.mon = defaultMon();
 const MON_MAX_TEAM = 6;
 const monStats = c => { const b = SP[c.s].b, iv = c.iv || 0, L = c.lv; const f = (v, add) => Math.floor((v * 2 + iv * 6) * L / 100) + add; return { hp: f(b[0], L + 10), atk: f(b[1], 5), def: f(b[2], 5), spd: f(b[3], 5) }; };
@@ -395,7 +395,7 @@ function hatchEgg(i) {
   sfx.ach(); if (nw) addSys(`Neu im Kreaturenbuch: ${SP[c.s].n}`); dirty();
 }
 setInterval(() => {
-  if (!me.mon || !me.mon.started || window.mbActive) return;
+  if (!me.mon || !me.mon.started || window.mbActive || (window.rtInCombat && rtInCombat())) return;
   for (const c of me.mon.team) { const mx = monStats(c).hp; if (c.hp < mx) c.hp = Math.min(mx, c.hp + Math.max(1, Math.round(mx * .015))); }
 }, 2000);
 
@@ -445,6 +445,7 @@ function applyMon(m) {
     M2.follow = allMons().some(c => c.u === m.follow) ? m.follow : 0;
     if (m.tr && typeof m.tr === 'object') for (const k in m.tr) if (typeof m.tr[k] === 'string' && k.length < 20) M2.tr[k] = m.tr[k].slice(0, 12);
     if (typeof m.fd === 'string') M2.fd = m.fd.slice(0, 12);
+    if (m.alphaT && typeof m.alphaT === 'object') for (const k in m.alphaT) if (SP[k] && typeof m.alphaT[k] === 'string') M2.alphaT[k] = m.alphaT[k].slice(0, 12);
     if (m.legT && typeof m.legT === 'object') for (const k in m.legT) if (SP[k] && typeof m.legT[k] === 'string') M2.legT[k] = m.legT[k].slice(0, 12);
     M2.eggs = Array.isArray(m.eggs) ? m.eggs.filter(e => e && SP[e.s]).slice(0, 3).map(e => ({ s: e.s, iv: clamp(e.iv | 0, 1, 5), sh: e.sh ? 1 : 0, need: 400, have: clamp(num(e.have), 0, 400) })) : [];
     M2.work = Array.isArray(m.work) ? m.work.filter(u => allMons().some(c => c.u === u)).slice(0, 3) : [];

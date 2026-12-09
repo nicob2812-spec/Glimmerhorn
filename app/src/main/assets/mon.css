@@ -100,3 +100,31 @@
 .mb.evo .mb-plate, .mb.evo .mb-menu { display: none; }
 .gfxlow .mb.in { animation: none; }
 @media (max-height: 380px) { .mb-bottom { height: calc(108px + var(--sb, 0px)); } .mb-plate.ally { bottom: calc(116px + var(--sb, 0px)); } .mb-btn { font-size: .82rem; } }
+
+/* ---------- Echtzeit: Kristall, Partner-Fähigkeit, Banner ---------- */
+.act.crys { width: 62px; height: 62px; left: -150px; top: 118px; background: radial-gradient(circle at 35% 30%, #5ac8f0, #124a6e); border-color: #9fe8ff; box-shadow: 0 0 14px rgba(120,220,255,.55); animation: crysPulse 1.4s ease-in-out infinite; }
+.act.crys[data-k="g"] { background: radial-gradient(circle at 35% 30%, #ffd87a, #7a4a10); border-color: #ffe9a0; box-shadow: 0 0 14px rgba(255,210,90,.55); }
+.act.crys[data-k="m"] { background: radial-gradient(circle at 35% 30%, #d8a0ff, #4a1a8a); border-color: #ecd0ff; box-shadow: 0 0 14px rgba(200,140,255,.6); }
+.act.crys.empty { filter: grayscale(1) brightness(.6); animation: none; }
+@keyframes crysPulse { 50% { transform: scale(1.06); } }
+.act.crys .gem { width: 22px; height: 28px; background: linear-gradient(160deg, #fff 0 18%, rgba(255,255,255,.6) 19% 45%, rgba(255,255,255,.15) 46%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); margin-top: -8px; }
+.act.crys .pct { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font: .68rem var(--f-display); color: #fff; text-shadow: 0 1px 0 #000, 0 0 4px #000; }
+.act.crys .cnt { position: absolute; top: -5px; right: -5px; bottom: auto; }
+.act.crysw { width: 28px; height: 28px; left: -160px; top: 104px; font: .75rem var(--f-display); color: #fff; background: #2a1c14; border-width: 2px; z-index: 2; }
+.act.pskill { width: 54px; height: 54px; left: -136px; top: 46px; background: radial-gradient(circle at 35% 30%, #4a3526, #1c140f); border-color: var(--elc, #e8c060); box-shadow: 0 0 10px var(--elc, #e8c060); }
+.act.pskill canvas { width: 34px; height: 34px; image-rendering: pixelated; pointer-events: none; }
+.act.pskill.ko { filter: grayscale(1) brightness(.6); }
+.rt-banner { position: absolute; top: calc(70px + var(--st, 0px)); left: 50%; transform: translateX(-50%); z-index: 30; padding: 5px 16px; border-radius: 999px; font: .85rem var(--f-display); color: #fff1c1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(60,30,90,.92), rgba(30,14,50,.92)); box-shadow: 0 0 0 1px #b08aff, 0 4px 12px rgba(0,0,0,.5); }
+.rt-banner[hidden] { display: none; }
+#bMon .pal-hp { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 4px; border-radius: 3px; background: #5fd04a; transform-origin: left; transform: scaleX(var(--f, 1)); box-shadow: 0 0 0 1px rgba(0,0,0,.7); }
+.game.lefty .act.crys, .game.lefty .act.crysw, .game.lefty .act.pskill { transform: scaleX(-1); }
+/* extras.js: Sets, Titel, Kopfgeld, Ereignis-Banner */
+.set-box, .title-box { margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,220,160,.08), rgba(0,0,0,.3)); box-shadow: 0 0 0 1.5px #8a6a32, inset 0 1px 0 rgba(255,240,200,.08); display: flex; flex-direction: column; gap: 3px; }
+.set-box b, .title-box b { font-family: var(--f-display); color: #ffd86a; }
+.title-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.title-row .btn { min-height: 34px; padding: 4px 10px; font-size: .8rem; }
+.card.bounty { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; padding: 9px 12px; }
+.card.bounty.got { opacity: .55; }
+.card.bounty .btn { align-self: flex-start; margin-top: 3px; }
+.rt-banner.ev { top: auto; bottom: calc(14px + var(--sb, 0px)); background: linear-gradient(180deg, #7a2a5a, #4a1438); box-shadow: 0 0 0 1.5px #ff8ad8, 0 0 18px rgba(255,138,216,.35); }
