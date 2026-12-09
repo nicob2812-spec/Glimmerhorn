@@ -149,3 +149,16 @@ input[type=range] { width: 100%; accent-color: var(--gold); height: 32px; }
 .homeside > p:first-child { margin-top: 0; }
 @media (orientation: portrait) { .homegrid { grid-template-columns: minmax(0, 1fr); } }
 .tabs.small .tab { flex: 1 1 0; min-width: 0; padding: 4px 6px; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- v1.0.9: Ausrüstung mit 11 Plätzen ---- */
+#sheet .eq { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: "c h n r1" "g a w r2" "f l s ."; gap: 6px; }
+.eq .eq-h { grid-area: h; } .eq .eq-n { grid-area: n; } .eq .eq-c { grid-area: c; } .eq .eq-a { grid-area: a; } .eq .eq-g { grid-area: g; } .eq .eq-w { grid-area: w; }
+.eq .eq-s { grid-area: s; } .eq .eq-l { grid-area: l; } .eq .eq-f { grid-area: f; } .eq .eq-r1 { grid-area: r1; } .eq .eq-r2 { grid-area: r2; }
+.eq .slot:not(.r0):not(.r1):not(.r2):not(.r3):not(.r4) { opacity: .75; }
+.detail .down { color: #ff8a7a; }
+/* Werte-Leiste in der Tasche kompakt in einer Zeile */
+#sheet .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+#sheet .stat { padding: 3px 6px; }
+#sheet .stat small { font-size: .6rem; letter-spacing: .03em; }
+#sheet .stat b { font-size: .95rem; }
+#sheet .eq .slot img.ghost { opacity: .18; filter: grayscale(1); }

@@ -340,26 +340,52 @@ const NAMES = {
   w: ['Rostiges Schwert', 'Eisenschwert', 'Stahlklinge', 'Runenklinge', 'Drachenzahn', 'Mithrilklinge', 'Sternenklinge'],
   a: ['Lederwams', 'Kettenhemd', 'Plattenpanzer', 'Runenharnisch', 'Drachenschuppe', 'Mithrilharnisch', 'Sternenpanzer'],
   s: ['Holzschild', 'Eisenschild', 'Turmschild', 'Runenschild', 'Drachenschild', 'Mithrilschild', 'Sternenschild'],
+  h: ['Lederkappe', 'Eisenhelm', 'Visierhelm', 'Runenhelm', 'Drachenhelm', 'Mithrilhelm', 'Sternenkrone'],
+  l: ['Lederhose', 'Kettenbeinlinge', 'Plattenbeinschienen', 'Runenbeinschutz', 'Drachenschuppenhose', 'Mithrilbeinschienen', 'Sternenbeinschutz'],
+  f: ['Wanderschuhe', 'Eisenstiefel', 'Plattenstiefel', 'Runenstiefel', 'Drachenstiefel', 'Mithrilstiefel', 'Sternenschritte'],
+  g: ['Lederhandschuhe', 'Kettenhandschuhe', 'Plattenhandschuhe', 'Runenfäuste', 'Drachenklauen', 'Mithrilhandschuhe', 'Sternengriff'],
+  c: ['Wollumhang', 'Reiseumhang', 'Ritterumhang', 'Runenmantel', 'Drachenschwingen', 'Mithrilmantel', 'Sternenmantel'],
+  n: ['Knochenamulett', 'Kupferamulett', 'Silberamulett', 'Runenamulett', 'Drachenherz', 'Mithrilamulett', 'Sternenamulett'],
+  r: ['Holzring', 'Kupferring', 'Silberring', 'Runenring', 'Drachenring', 'Mithrilring', 'Sternenring'],
 };
-const SLOT_NAMES = { w: 'Waffe', a: 'Rüstung', s: 'Schild' };
+const SLOT_NAMES = { w: 'Waffe', a: 'Brust', s: 'Schild', h: 'Kopf', l: 'Beine', f: 'Schuhe', g: 'Hände', c: 'Umhang', n: 'Amulett', r: 'Ring', r1: 'Ring', r2: 'Ring' };
+// Ausrüstungsplätze am Ritter (Ringe gibt es zweimal)
+const EQ_SLOTS = ['h', 'n', 'c', 'a', 'g', 'w', 's', 'l', 'f', 'r1', 'r2'];
+const ITEM_KINDS = ['w', 'a', 's', 'h', 'l', 'f', 'g', 'c', 'n', 'r'];
+const gearLook = () => ({ h: me.eq.h ? me.eq.h.t : undefined, l: me.eq.l ? me.eq.l.t : undefined, f: me.eq.f ? me.eq.f.t : undefined, g: me.eq.g ? me.eq.g.t : undefined, c: me.eq.c ? me.eq.c.t : undefined });
+const slotKind = k => (k === 'r1' || k === 'r2') ? 'r' : k;
+function targetSlot(it) { if (it.s !== 'r') return it.s; if (!me.eq.r1) return 'r1'; if (!me.eq.r2) return 'r2'; return itemScore(me.eq.r1) <= itemScore(me.eq.r2) ? 'r1' : 'r2'; }
 const RARITY = ['Gewöhnlich', 'Selten', 'Episch', 'Legendär', 'Mythisch'];
 const RCOL = ['#e8e8e8', '#5aa8ff', '#c58af5', '#f3b04a', '#ff5c7a'];
 const RM = [1, 1.3, 1.7, 2.3, 3];
 const INV_MAX = 24;
 function itemStats(it) {
-  const m = RM[it.r] * (.9 + .2 * it.q);
-  if (it.s === 'w') return { atk: Math.round((4 + it.t * 6) * m) };
-  if (it.s === 'a') return { def: Math.round((2 + it.t * 4) * m), hp: Math.round(it.t * 12 * m) };
-  return { def: Math.round((1 + it.t * 3) * m) };
+  const m = RM[it.r] * (.9 + .2 * it.q), t = it.t, R = v => Math.round(v * m);
+  switch (it.s) {
+    case 'w': return { atk: R(4 + t * 6) };
+    case 'a': return { def: R(2 + t * 4), hp: R(t * 12) };
+    case 's': return { def: R(1 + t * 3) };
+    case 'h': return { def: R(1 + t * 2), hp: R(4 + t * 6) };
+    case 'l': return { def: R(1 + t * 3), hp: R(3 + t * 5) };
+    case 'f': return { def: R(1 + t * 1.5), spd: Math.min(12, R(2 + t)) };
+    case 'g': return { atk: R(1 + t * 2), crit: Math.min(12, R(1 + t * .7)) };
+    case 'c': return { def: R(1 + t * 2), hp: R(2 + t * 4), mp: R(2 + t * 3) };
+    case 'n': return { mp: R(8 + t * 8), spell: R(3 + t * 2) };
+    case 'r': return { atk: R(1 + t * 1.5), hp: R(4 + t * 5) };
+  }
+  return {};
 }
+const itemScore = it => { const s = itemStats(it); return (s.atk || 0) * 3 + (s.def || 0) * 2 + (s.hp || 0) * .4 + (s.mp || 0) * .3 + (s.spell || 0) * 2 + (s.crit || 0) * 3 + (s.spd || 0) * 2; };
 const itemValue = it => Math.round((5 + it.t * 12) * [1, 2, 4, 10, 25][it.r]);
 function validItem(it) {
-  return it && typeof it === 'object' && ['w', 'a', 's'].includes(it.s) && Number.isInteger(it.t) && it.t >= 0 && it.t <= 6 &&
+  return it && typeof it === 'object' && ITEM_KINDS.includes(it.s) && Number.isInteger(it.t) && it.t >= 0 && it.t <= 6 &&
     Number.isInteger(it.r) && it.r >= 0 && it.r <= 4 && typeof it.q === 'number' && it.q >= 0 && it.q <= 1;
 }
 function rollRarity(bonus) { const r = Math.random() - bonus; return r < .004 ? 4 : r < .02 ? 3 : r < .12 ? 2 : r < .4 ? 1 : 0; }
+const KIND_W = { w: 14, a: 12, s: 9, h: 10, l: 10, f: 9, g: 9, c: 8, n: 8, r: 11 };
+function rollKind() { let r = Math.random() * 100; for (const [k, w] of Object.entries(KIND_W)) { r -= w; if (r <= 0) return k; } return 'w'; }
 function rollItem(tier, bonus = 0) {
-  return { s: ['w', 'a', 's'][rint(0, 2)], t: clamp(tier + (Math.random() < .12 ? 1 : 0) + (tier >= 4 && Math.random() < .3 ? 1 : 0), 0, 6), r: rollRarity(bonus), q: Math.round(Math.random() * 100) / 100 };
+  return { s: rollKind(), t: clamp(tier + (Math.random() < .12 ? 1 : 0) + (tier >= 4 && Math.random() < .3 ? 1 : 0), 0, 6), r: rollRarity(bonus), q: Math.round(Math.random() * 100) / 100 };
 }
 
 // ================= Zauber =================
@@ -387,9 +413,10 @@ const shrineUsed = {};
 let ST = { lvl: 1, atk: 0, def: 0, maxHp: 60, maxMp: 40, spell: 1, free: 0 };
 function recalc() {
   const L = lvlInfo(me.xp).l;
-  const w = me.eq.w ? itemStats(me.eq.w) : {}, a = me.eq.a ? itemStats(me.eq.a) : {}, s = me.eq.s ? itemStats(me.eq.s) : {};
+  const G2 = { atk: 0, def: 0, hp: 0, mp: 0, spell: 0, crit: 0, spd: 0 };
+  for (const k of EQ_SLOTS) { const it = me.eq[k]; if (!it) continue; const st = itemStats(it); for (const key in st) G2[key] += st[key]; }
   const T = me.tal, used = T.k + T.z + T.w;
-  ST = { lvl: L, atk: 6 + (L - 1) * 2 + (w.atk || 0) + T.k * 3, def: (a.def || 0) + (s.def || 0) + T.z, maxHp: 60 + (L - 1) * 12 + (a.hp || 0) + T.z * 15, maxMp: 40 + (L - 1) * 6 + T.w * 8, spell: 1 + T.w * .1, free: Math.max(0, L - 1 - used) };
+  ST = { lvl: L, atk: 6 + (L - 1) * 2 + G2.atk + T.k * 3, def: G2.def + T.z, maxHp: 60 + (L - 1) * 12 + G2.hp + T.z * 15, maxMp: 40 + (L - 1) * 6 + G2.mp + T.w * 8, spell: 1 + T.w * .1 + G2.spell / 100, free: Math.max(0, L - 1 - used), gcrit: Math.min(.25, G2.crit / 100), gspd: Math.min(.25, G2.spd / 100) };
   me.hp = Math.min(me.hp, ST.maxHp); me.mp = Math.min(me.mp, ST.maxMp);
 }
 function applySave(s) {
@@ -434,7 +461,7 @@ function applySave(s) {
   if (s.daily && typeof s.daily.d === 'string' && Number.isInteger(s.daily.s)) me.daily = { d: s.daily.d.slice(0, 10), s: clamp(s.daily.s, 0, 999) };
   if (s.stats && typeof s.stats === 'object') for (const k in me.stats) if (Number.isInteger(s.stats[k])) me.stats[k] = Math.max(0, s.stats[k]);
   if (Array.isArray(s.inv)) me.inv = s.inv.filter(validItem).slice(0, INV_MAX);
-  if (s.eq && typeof s.eq === 'object') for (const k of ['w', 'a', 's']) if (validItem(s.eq[k]) && s.eq[k].s === k) me.eq[k] = s.eq[k];
+  if (s.eq && typeof s.eq === 'object') for (const k of EQ_SLOTS) if (validItem(s.eq[k]) && s.eq[k].s === slotKind(k)) me.eq[k] = s.eq[k];
   if (s.quest && Number.isInteger(s.quest.i) && Number.isInteger(s.quest.n)) me.quest = { i: Math.max(0, s.quest.i), n: Math.max(0, s.quest.n) };
   if (s.chests && typeof s.chests === 'object') { me.chests = {}; for (const k in s.chests) if (Number.isFinite(s.chests[k])) me.chests[k] = s.chests[k]; }
   return true;

@@ -681,7 +681,7 @@ function step(dt, now) {
 function sendPresence() {
   if (!room) return;
   room.presence({ v: 2, x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, d: me.dir, n: me.nick, c: me.color, l: ST.lvl,
-    hp: Math.round(clamp(me.hp / ST.maxHp, 0, 1) * 100), a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, sw: me.swing, dd: me.dead ? 1 : 0, pt: me.pet ? 1 : 0, rd: me.riding ? 1 : 0, wa: Math.round(me.whirlAt) % 100000 }).catch(() => {});
+    hp: Math.round(clamp(me.hp / ST.maxHp, 0, 1) * 100), ...gearLook(), a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, sw: me.swing, dd: me.dead ? 1 : 0, pt: me.pet ? 1 : 0, rd: me.riding ? 1 : 0, wa: Math.round(me.whirlAt) % 100000 }).catch(() => {});
 }
 
 // ================= Lebendige Welt =================

@@ -64,6 +64,8 @@ function botSave() {
 }
 
 // ---------- Erzeugen ----------
+// Sichtbare Zusatz-Ausrüstung der Mitspieler (Helm, Beine, Schuhe, Handschuhe, Umhang)
+function botLook(i, t) { const H = k => hash(i * 97 + k * 13 + 5), pick = k => H(k) < .25 ? undefined : clamp(t + (H(k + 9) < .3 ? -1 : H(k + 9) > .85 ? 1 : 0), 0, 6); return { h: pick(1), l: pick(2), f: pick(3), g: pick(4), c: H(6) < .45 ? undefined : clamp(Math.floor(H(7) * 7), 0, 6) }; }
 function botGear(lvl) { const t = clamp(Math.floor((lvl - 1) / 4), 0, 6); return { a: t, w: clamp(t + (lvl % 3 === 0 ? 1 : 0), 0, 6), s: t }; }
 function botMaxHp(lvl) { return 60 + (lvl - 1) * 12 + Math.floor((lvl - 1) / 4) * 14; }
 function spawnBots() {
@@ -76,7 +78,7 @@ function spawnBots() {
       x: pos.x + .5, y: pos.y + .5, mode: inTown ? 'town' : 'hunt', until: performance.now() + rnd(5000, inTown ? 40000 : 120000), path: null, goal: null,
       hp: botMaxHp(lvl), maxHp: botMaxHp(lvl), dead: false, respawnAt: 0, atkAt: 0, potAt: 0, tgt: null, idleUntil: 0, dir: 0, stuck: 0 };
     botState.push(st);
-    peers.set(id, { tx: st.x, ty: st.y, x: st.x, y: st.y, px: st.x - 1, py: st.y, dir: 0, nick: pr.nick, color: pr.color, lvl, hpPct: 100, a: g.a, w: g.w, s: g.s,
+    peers.set(id, { tx: st.x, ty: st.y, x: st.x, y: st.y, px: st.x - 1, py: st.y, dir: 0, nick: pr.nick, color: pr.color, lvl, hpPct: 100, a: g.a, w: g.w, s: g.s, ...botLook(i, g.a),
       dead: false, pet: pr.pet, dg: 0, rd: false, sw: 0, wa: null, swingAt: -1e9, whirlAt: -1e9, moving: false, seed: Math.random() * 9, bot: true });
   });
 }
@@ -208,7 +210,7 @@ const BOT_CHAT = [
   'Tipp: Der Wirbelschlag ist super gegen Wölfe', 'Im {zone} sind grad viele Champions unterwegs', 'Wer hat das Pferd schon? Lohnt sich voll',
   'Borin hat meine Klinge auf +3 geschmiedet', 'Legendär gedroppt!!! {item}', 'Spinnenhöhle solo geschafft 💪'.replace(' 💪', ''), 'Wo finde ich Orks?', 'Ganz außen am Rand der Insel',
 ];
-const BOT_ITEMS = () => { const s = pick(['w', 'a', 's']), t = rint(1, 6); return `${NAMES[s][t]} (${pick(['Selten', 'Episch', 'Legendär'])})`; };
+const BOT_ITEMS = () => { const s = pick(ITEM_KINDS), t = rint(1, 6); return `${NAMES[s][t]} (${pick(['Selten', 'Episch', 'Legendär'])})`; };
 function botFill(t) {
   return t.replace('{dungeon}', pick(DUNGEONS).name).replace('{item}', BOT_ITEMS()).replace('{gold}', String(rint(8, 90) * 10))
     .replace('{zone}', pick(ZONE_NAMES.slice(0, 5))).replace('{guild}', pick(BOT_GUILDS.filter(Boolean)));

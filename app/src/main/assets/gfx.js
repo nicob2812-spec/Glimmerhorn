@@ -96,6 +96,7 @@ const mmBase = mk(W, H, g => {
 const ARMOR = ['#8b6a45', '#8e98a3', '#c9d2dc', '#5d8fc9', '#b8432f', '#7fe0d0', '#3b3570'];
 const HELM = ['#9a7a52', '#a3adb8', '#dfe5ec', '#7aa8dc', '#cf5a40', '#a8f0e4', '#5a52a0'];
 const SHIELD = ['#8a5a2b', '#7d8790', '#aab4be', '#3f6fb0', '#9e2f22', '#4fb8a8', '#2c2760'];
+const CAPE = ['#7a5a3a', '#5a6a3a', '#8c2f2a', '#2f4f9a', '#a8401a', '#2fa090', '#5a3aa8'];
 const BLADE = ['#b88a62', '#c8ced6', '#eef2f6', '#9fdcff', '#ffb27a', '#b9fff2', '#e6d8ff'];
 const iconCache = new Map();
 function icon(kind, t = 0) {
@@ -105,6 +106,13 @@ function icon(kind, t = 0) {
     if (kind === 'w') { for (let i = 0; i < 9; i++) p(4 + i, 11 - i, 2, 2, BLADE[t]); for (let i = 0; i < 8; i++) p(5 + i, 11 - i, 1, 1, shade(BLADE[t], .5)); p(2, 9, 6, 2, '#d9b44a'); p(4, 11, 2, 2, '#d9b44a'); p(1, 12, 3, 3, '#5a3a1f'); }
     else if (kind === 'a') { p(3, 3, 10, 11, ARMOR[t]); p(1, 3, 3, 6, shade(ARMOR[t], -.25)); p(12, 3, 3, 6, shade(ARMOR[t], -.25)); p(6, 2, 4, 2, shade(ARMOR[t], -.4)); p(4, 4, 8, 1, shade(ARMOR[t], .3)); p(4, 10, 8, 1, '#3b2a1a'); }
     else if (kind === 's') { p(3, 2, 10, 8, SHIELD[t]); p(4, 10, 8, 2, SHIELD[t]); p(5, 12, 6, 1, SHIELD[t]); p(7, 13, 2, 1, SHIELD[t]); p(3, 2, 10, 1, shade(SHIELD[t], .35)); p(7, 4, 2, 7, '#e8c547'); p(5, 6, 6, 2, '#e8c547'); }
+    else if (kind === 'h') { const H = HELM[t], D = shade(H, -.35); p(4, 3, 8, 9, H); p(3, 5, 10, 6, H); p(4, 3, 8, 1, shade(H, .35)); p(4, 8, 8, 1, '#151515'); p(7, 9, 2, 2, '#151515'); p(3, 11, 10, 2, D); if (t >= 3) { p(7, 1, 2, 2, BLADE[t]); } }
+    else if (kind === 'l') { const L = ARMOR[t], D = shade(L, -.35); p(4, 2, 8, 3, L); p(4, 5, 3, 9, L); p(9, 5, 3, 9, L); p(4, 2, 8, 1, shade(L, .3)); p(6, 5, 1, 9, D); p(11, 5, 1, 9, D); p(4, 13, 3, 2, '#3b2a1a'); p(9, 13, 3, 2, '#3b2a1a'); }
+    else if (kind === 'f') { const F = shade(HELM[t], -.2); p(3, 4, 4, 7, F); p(9, 4, 4, 7, F); p(2, 10, 6, 4, F); p(8, 10, 6, 4, F); p(3, 4, 4, 1, shade(F, .35)); p(9, 4, 4, 1, shade(F, .35)); p(2, 13, 6, 1, '#2b2018'); p(8, 13, 6, 1, '#2b2018'); }
+    else if (kind === 'g') { const Gc = HELM[t]; p(4, 3, 8, 8, Gc); p(3, 5, 2, 5, Gc); p(12, 4, 2, 4, shade(Gc, -.2)); p(4, 3, 8, 1, shade(Gc, .35)); p(5, 11, 6, 3, shade(Gc, -.35)); for (let i = 0; i < 4; i++) p(4 + i * 2, 2, 1, 2, shade(Gc, -.2)); }
+    else if (kind === 'c') { const Cc = CAPE[t]; p(5, 2, 6, 2, '#d9b44a'); p(4, 3, 8, 3, Cc); p(3, 5, 10, 9, Cc); p(3, 5, 2, 9, shade(Cc, -.3)); p(11, 5, 2, 9, shade(Cc, -.3)); p(4, 13, 8, 1, shade(Cc, .25)); p(7, 5, 2, 8, shade(Cc, .15)); }
+    else if (kind === 'n') { const gem = ['#c8a060', '#d0703a', '#dfe5ec', '#5ab8ff', '#ff5a3a', '#7fe0d0', '#c070ff'][t]; g.strokeStyle = t >= 2 ? '#e8d27a' : '#a8743e'; g.lineWidth = 1; g.beginPath(); g.moveTo(3, 2); g.lineTo(8, 9); g.lineTo(13, 2); g.stroke(); p(5, 8, 6, 6, '#d9b44a'); p(6, 9, 4, 4, gem); p(6, 9, 2, 1, '#ffffff'); }
+    else if (kind === 'r') { const band = t >= 2 ? '#e8d27a' : t === 1 ? '#d0703a' : '#a8743e', gem = ['#7a5a3a', '#d0703a', '#dfe5ec', '#5ab8ff', '#ff5a3a', '#7fe0d0', '#c070ff'][t]; g.strokeStyle = band; g.lineWidth = 2; g.beginPath(); g.arc(8, 10, 4, 0, Math.PI * 2); g.stroke(); p(6, 2, 4, 4, gem); p(6, 2, 2, 1, '#ffffff'); p(5, 5, 6, 1, band); }
     else if (kind === 'p') { p(6, 2, 4, 3, '#c8ced6'); p(7, 1, 2, 1, '#8b6a45'); p(4, 5, 8, 9, '#c0392b'); p(5, 6, 2, 3, '#f08a7a'); p(3, 7, 1, 6, '#c0392b'); p(12, 7, 1, 6, '#c0392b'); }
     else if (kind === 'fire') { circ(g, 8, 9, 5, '#e8541d'); circ(g, 8, 9, 3.5, '#f39c12'); circ(g, 8, 9, 2, '#ffe27a'); tri(g, 4, 7, 8, 1, 12, 7, '#e8541d'); tri(g, 6, 6, 9, 2, 11, 7, '#f39c12'); }
     else if (kind === 'whirl') { g.strokeStyle = '#eef2f6'; g.lineWidth = 2; g.beginPath(); g.arc(8, 8, 6, 0, 4.8); g.stroke(); g.strokeStyle = '#9fdcff'; g.beginPath(); g.arc(8, 8, 3, 1, 5.5); g.stroke(); tri(g, 13, 4, 15, 8, 11, 7, '#eef2f6'); }
@@ -155,8 +163,9 @@ function drawKnight(X, Y, z, o, now) {
   const breathe = o.moving ? 0 : (Math.sin(now / 500 + (o.seed || 0)) > .6 ? -.5 : 0);
   const bob = (o.moving && f % 2 === 1) ? -1 : breathe;
   const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * P, y * P, w * P, h * P); };
-  const A = ARMOR[o.a] || ARMOR[0], Ad = shade(A, -.3), Hm = HELM[o.a] || HELM[0], Hd = shade(Hm, -.35), C = o.color, Cd = shade(C, -.3), S = SHIELD[o.s] || SHIELD[0];
-  const legC = '#4a3b2e', boot = '#2b2018';
+  const A = ARMOR[o.a] || ARMOR[0], Ad = shade(A, -.3), Hm = HELM[o.h != null ? o.h : o.a] || HELM[0], Hd = shade(Hm, -.35), C = o.color, Cd = shade(C, -.3), S = SHIELD[o.s] || SHIELD[0];
+  const legC = o.l != null ? shade(ARMOR[o.l] || ARMOR[0], -.35) : '#4a3b2e', boot = o.f != null ? shade(HELM[o.f] || HELM[0], -.5) : '#2b2018';
+  const Cp = o.c != null ? CAPE[o.c] : null, Gl = o.g != null ? HELM[o.g] : null, flut = o.moving ? Math.sin(now / 90) * .8 : Math.sin(now / 700) * .3;
   const whirl = (now - (o.whirlAt || -1e9)) / 400;
   const sp = (now - o.swingAt) / 230, swinging = sp >= 0 && sp < 1, ease = 1 - Math.pow(1 - clamp(sp, 0, 1), 3);
   const face = dir === 0 ? Math.PI : dir === 2 ? 0 : Math.PI / 2;
@@ -177,15 +186,19 @@ function drawKnight(X, Y, z, o, now) {
     ctx.strokeStyle = `rgba(255,255,255,${.8 * (1 - sp)})`; ctx.lineWidth = 3.5 * z; ctx.beginPath();
     ctx.arc(hand[0] * P, hand[1] * P, 10 * P, face - 1.5 - Math.PI / 2, face - 1.5 + 3 * ease - Math.PI / 2); ctx.stroke();
   };
-  const legs = (x1, x2, w) => { r(x1, -6, w, 6 - la, legC); r(x2, -6, w, 6 - lb, legC); r(x1, -1 - la, w, 1, boot); r(x2, -1 - lb, w, 1, boot); };
+  const legs = (x1, x2, w) => { r(x1, -6, w, 6 - la, legC); r(x2, -6, w, 6 - lb, legC); r(x1, -6, .5, 5 - la, shade(legC, .18)); r(x2, -6, .5, 5 - lb, shade(legC, .18)); r(x1, -4 - la, w, 1, shade(legC, .3)); r(x2, -4 - lb, w, 1, shade(legC, .3)); r(x1, -1.5 - la, w, 1.5, boot); r(x2, -1.5 - lb, w, 1.5, boot); r(x1, -1.5 - la, w, .5, shade(boot, .35)); r(x2, -1.5 - lb, w, .5, shade(boot, .35)); };
   if (dir === 0) {
+    if (Cp) { ctx.translate(0, bob * P); r(-6, -13, 12, 11 + flut, shade(Cp, -.25)); r(-6, -13, 1, 11 + flut, shade(Cp, -.45)); r(5, -13, 1, 11 + flut, shade(Cp, -.45)); ctx.translate(0, -bob * P); }
     legs(-4, 1, 3);
     ctx.translate(0, bob * P);
     r(-5, -13, 10, 7, A); r(-5, -13, 10, 1, shade(A, .25)); r(-3, -13, 6, 8, C); r(-3, -6, 6, 1, Cd); r(-5, -7, 10, 1, '#3b2a1a'); r(-1, -7, 2, 1, '#d9b44a');
-    r(-7, -12, 2, 5, Ad); r(5, -12, 2, 5, Ad);
+    r(-7, -12, 2, 5, Ad); r(5, -12, 2, 5, Ad); if (Gl) { r(-7, -8, 2, 2, Gl); r(5, -8, 2, 2, Gl); }
     r(-4, -20, 8, 7, Hm); r(-3, -21, 6, 1, Hm); r(-4, -20, 8, 1, shade(Hm, .3)); r(-3, -17, 6, 1, '#151515'); r(-1, -16, 2, 2, '#151515');
     r(-1, -23, 2, 2, C); r(0, -24, 2, 1, C);
-    r(-10, -12, 4, 6, S); r(-10, -12, 4, 1, shade(S, .3)); r(-9, -6, 2, 1, S); r(-9, -10, 2, 2, C);
+    r(-3, -12.5, .5, 7, shade(C, .25)); r(2.5, -12.5, .5, 7, Cd); r(-.5, -12, 1, 1, '#d9b44a'); r(-1.5, -11, 3, 1, '#d9b44a'); r(-.5, -10, 1, 1, '#d9b44a'); r(-.5, -11, 1, 1, shade(C, .3)); r(-5, -13, 2, 1.5, shade(A, .35)); r(3, -13, 2, 1.5, shade(A, .1));
+    r(-7.5, -13, 3, 2, A); r(4.5, -13, 3, 2, A); r(-7.5, -13, 3, .5, shade(A, .45)); r(4.5, -13, 3, .5, shade(A, .3)); r(-7.5, -11.5, 3, .5, Ad); r(4.5, -11.5, 3, .5, Ad);
+    r(-4, -20, 1, 7, shade(Hm, .15)); r(3, -20, 1, 7, Hd); r(-3, -15, 6, .5, Hd); r(-3.5, -19, .5, .5, shade(Hm, .5)); r(3, -19, .5, .5, Hd); r(-2.5, -17.5, 5, .5, shade(Hm, .45));
+    r(-10, -12, 4, 6, S); r(-10, -12, 4, 1, shade(S, .3)); r(-9, -6, 2, 1, S); r(-10, -12, .5, 6, shade(S, -.35)); r(-6.5, -12, .5, 6, shade(S, -.35)); r(-9, -10, 2, 2, C); r(-9, -10, 1, 1, shade(C, .35));
     ctx.translate(0, -bob * P);
     sword(); trail();
   } else if (dir === 2) {
@@ -194,18 +207,21 @@ function drawKnight(X, Y, z, o, now) {
     ctx.translate(0, bob * P);
     r(-5, -13, 10, 7, A); r(-7, -12, 2, 5, Ad); r(5, -12, 2, 5, Ad);
     r(-4, -13, 8, 9, C); r(-4, -5, 8, 1, Cd);
-    r(-4, -20, 8, 7, Hm); r(-3, -21, 6, 1, Hm); r(-4, -15, 8, 2, Hd);
+    r(-4, -20, 8, 7, Hm); r(-3, -21, 6, 1, Hm); r(-4, -15, 8, 2, Hd); r(-4, -20, 1, 5, shade(Hm, .15)); r(3, -20, 1, 5, Hd); r(-.5, -21, 1, 6, shade(Hm, .3)); r(-5, -9, 10, 1, '#3b2a1a'); r(-7.5, -13, 3, 2, A); r(4.5, -13, 3, 2, A); r(-7.5, -13, 3, .5, shade(A, .4)); r(4.5, -13, 3, .5, shade(A, .4));
     r(-1, -23, 2, 2, C); r(-2, -24, 2, 1, C);
+    if (Cp) { r(-5, -14, 10, 12 + flut, Cp); r(-5, -14, 10, 1, shade(Cp, .25)); r(-1, -13, 2, 11 + flut, shade(Cp, -.15)); r(-5, -3 + flut, 10, 1, shade(Cp, -.3)); }
     r(6, -12, 4, 6, S); r(7, -10, 2, 2, C);
     ctx.translate(0, -bob * P);
   } else {
+    if (Cp) { ctx.translate(0, bob * P); r(-5 - flut, -13, 3, 11, shade(Cp, -.2)); r(-6 - flut * 1.6, -4, 3, 3 + flut, shade(Cp, -.35)); ctx.translate(0, -bob * P); }
     ctx.translate(0, bob * P); r(-6, -12, 3, 6, S); r(-6, -12, 3, 1, shade(S, .3)); ctx.translate(0, -bob * P);
     legs(-2, 1, 2);
     ctx.translate(0, bob * P);
     r(-3, -13, 7, 7, A); r(-3, -13, 7, 1, shade(A, .25)); r(-1, -13, 3, 8, C); r(-3, -7, 7, 1, '#3b2a1a');
-    r(-3, -20, 7, 7, Hm); r(-2, -21, 5, 1, Hm); r(-3, -20, 7, 1, shade(Hm, .3)); r(1, -17, 3, 1, '#151515');
+    r(-3, -20, 7, 7, Hm); r(-2, -21, 5, 1, Hm); r(-3, -20, 7, 1, shade(Hm, .3)); r(1, -17, 3, 1, '#151515'); r(-3, -20, 1, 7, Hd); r(3, -16, 1, 2, '#151515'); r(-1, -15, 4, .5, Hd); r(-1.5, -18, .5, .5, shade(Hm, .5));
+    r(-3, -13, 7, .5, shade(A, .4)); r(3.5, -13, .5, 6, Ad); r(-1, -11, 3, .5, shade(C, .25)); r(-1, -12, 3, 1.5, A); r(-1, -12, 3, .5, shade(A, .4));
     r(-3, -23, 2, 2, C); r(-4, -24, 2, 1, C);
-    r(0, -12, 2, 5, Ad);
+    r(0, -12, 2, 5, Ad); if (Gl) r(0, -8, 2, 2, Gl);
     ctx.translate(0, -bob * P);
     sword(); trail();
   }
@@ -214,7 +230,7 @@ function drawKnight(X, Y, z, o, now) {
 function drawPortrait() {
   const saved = ctx; ctx = faceCtx;
   faceCtx.setTransform(1, 0, 0, 1, 0, 0); faceCtx.clearRect(0, 0, 40, 40); faceCtx.imageSmoothingEnabled = false;
-  drawKnight(20, 44, .78, { dir: 0, color: me.color, a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, moving: false, swingAt: -1e9, noSword: true }, 0);
+  drawKnight(20, 44, .78, { ...gearLook(), dir: 0, color: me.color, a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, moving: false, swingAt: -1e9, noSword: true }, 0);
   ctx = saved;
 }
 function drawHorse(X, Y, z, face, moving, now) {
@@ -239,13 +255,14 @@ function drawPeasant(X, Y, z, o, now) {
   const f = o.moving ? Math.floor(now / 130) % 4 : 0, la = f === 1 ? 1 : 0, lb = f === 3 ? 1 : 0, bob = (o.moving && f % 2) ? -1 : 0;
   const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * P, y * P, w * P, h * P); };
   const skin = '#e8b98a';
-  r(-3, -6, 2, 6 - la, '#4a3b2e'); r(1, -6, 2, 6 - lb, '#4a3b2e');
+  r(-3, -6, 2, 6 - la, '#4a3b2e'); r(1, -6, 2, 6 - lb, '#4a3b2e'); r(-3, -1.5 - la, 2, 1.5, '#2b2018'); r(1, -1.5 - lb, 2, 1.5, '#2b2018');
   ctx.translate(0, bob * P);
   r(-4, -13, 8, 8, o.col); r(-4, -13, 8, 1, shade(o.col, .25)); r(-4, -7, 8, 1, '#3b2a1a');
   if (o.apron) r(-3, -12, 6, 7, '#6b4a2b');
   if (o.robe) { r(-5, -13, 10, 13, o.col); r(-1, -13, 2, 13, '#d9b44a'); }
   r(-5, -12, 1, 5, shade(o.col, -.25)); r(4, -12, 1, 5, shade(o.col, -.25)); r(-5, -7, 1, 1, skin); r(4, -7, 1, 1, skin);
-  r(-3, -19, 6, 6, skin); r(-3, -20, 6, 2, o.hair); r(-3, -19, 1, 3, o.hair); r(-1, -17, 1, 1, '#222'); r(1, -17, 1, 1, '#222');
+  r(-4, -13, 1, 6, shade(o.col, .15)); r(3, -13, 1, 6, shade(o.col, -.2)); r(-1, -12, .5, 4, shade(o.col, -.25));
+  r(-3, -19, 6, 6, skin); r(2, -19, 1, 6, '#d39a6a'); r(-3, -14, 6, .5, '#d39a6a'); r(-3, -20, 6, 2, o.hair); r(-3, -20, 6, .5, shade(o.hair, .35)); r(-3, -19, 1, 3, o.hair); r(-1, -17, 1, 1, '#222'); r(1, -17, 1, 1, '#222'); r(-1, -17, .5, .5, '#fff'); r(1, -17, .5, .5, '#fff'); r(-.5, -15.5, 1.5, .5, '#b5705a'); r(-2.5, -16, 1, .5, 'rgba(230,120,110,.5)'); r(1.5, -16, 1, .5, 'rgba(230,120,110,.5)');
   if (o.hat) { r(-5, -20, 10, 2, '#5a3a1f'); r(-3, -24, 6, 4, '#5a3a1f'); r(-3, -21, 6, 1, '#d9b44a'); }
   if (o.beard) r(-3, -15, 6, 2, o.hair);
   if (o.hammer) { const hit = Math.sin(now / 240) > .7; ctx.save(); ctx.translate(5 * P, -9 * P); ctx.rotate(hit ? 1.3 : -.4); r(-.5, -6, 1, 6, '#6b4a2b'); r(-2, -8, 4, 2, '#4b5057'); ctx.restore(); }

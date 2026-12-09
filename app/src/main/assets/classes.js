@@ -150,7 +150,7 @@ function craftItem(slot, up, minR, mythic = 0) {
   if (me.inv.length >= INV_MAX) return null;
   const base = clamp(Math.floor(ST.lvl / 4), 0, 6);
   const t = up === 'fix5' ? 4 : up === 'fix6' ? 6 : clamp(base + up, 0, 6);
-  const it = { s: slot || pick(['w', 'a', 's']), t, r: Math.max(minR, rollRarity(.1)), q: Math.round(rnd(.5, 1) * 100) / 100 };
+  const it = { s: slot || rollKind(), t, r: Math.max(minR, rollRarity(.1)), q: Math.round(rnd(.5, 1) * 100) / 100 };
   if (mythic && Math.random() < mythic) it.r = 4;
   me.inv.push(it); newLoot = true; if (it.r >= 3) me.stats.legend++;
   return `${NAMES[it.s][it.t]} (${RARITY[it.r]})`;

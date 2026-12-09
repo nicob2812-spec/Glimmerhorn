@@ -20,6 +20,7 @@ function draw(now) {
     else if (GWALL.has(g)) { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(X, Y, s + 1, 3 * z); if (!GWALL.has(gAt(x, y + 1))) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(X, Y + s - 5 * z, s + 1, 5 * z); } }
     else if (!world && GWALL.has(gAt(x, y - 1))) { const gr = ctx.createLinearGradient(0, Y, 0, Y + 10 * z); gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(X, Y, s + 1, 10 * z); }
   }
+  if (window.afterGround) afterGround(cam, now, x0, y0, x1, y1, world);
   for (const e of effects) if (e.k === 'dust') { const age = (now - e.t) / 400; if (age > 1) continue; ctx.fillStyle = `rgba(200,180,140,${.5 * (1 - age)})`; ctx.beginPath(); ctx.arc(e.x * s - cam.cx - 3 * z, e.y * s - cam.cy - age * 4, (2 + age * 4) * z, 0, Math.PI * 2); ctx.fill(); }
   for (const d of drops) {
     const X = d.x * s - cam.cx, Y = d.y * s - cam.cy, bob = Math.sin(now / 250 + d.x) * 2;
@@ -88,7 +89,7 @@ function draw(now) {
       if (buffOn()) { ctx.save(); ctx.globalAlpha = .25 + .1 * Math.sin(now / 150); ell(ctx, X, Y - 2 * z, 14 * z, 5 * z, '#78e6ff'); ctx.restore(); }
       if (me.riding) { if (me.dir === 1) me.hface = 1; else if (me.dir === 3) me.hface = -1; (window.drawMyHorse || drawHorse)(X, Y, z, me.hface || 1, me.moving, now); }
       const KY = me.riding ? Y - 11 * z : Y;
-      drawKnight(X, KY, z, { dir: me.dir, color: me.color, a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
+      drawKnight(X, KY, z, { ...gearLook(), dir: me.dir, color: me.color, a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
       heads.push({ X, Y: KY, label: `${me.nick}  ${ST.lvl}`, mine: true, id: 'me', z });
     }
   }
@@ -340,7 +341,7 @@ function renderSheet() {
   ({ bag: renderBag, tal: renderTal, spells: renderSpells, quests: renderQuests, ach: renderAch, rank: renderRank, chat: renderChat, map: renderMap, opts: renderOpts })[sheet](body);
   p.append(head, body); box.append(p);
 }
-function statLines(it) { const st = itemStats(it), out = []; if (st.atk != null) out.push(['Angriff', st.atk, 'atk']); if (st.def != null) out.push(['Rüstung', st.def, 'def']); if (st.hp) out.push(['Leben', st.hp, 'hp']); return out; }
+function statLines(it) { const st = itemStats(it), out = []; for (const [k, n, suf] of [['atk', 'Angriff', ''], ['def', 'Rüstung', ''], ['hp', 'Leben', ''], ['mp', 'Mana', ''], ['spell', 'Zauberschaden', ' %'], ['crit', 'Krit-Chance', ' %'], ['spd', 'Tempo', ' %']]) if (st[k]) out.push([n, st[k], k, suf]); return out; }
 function slotBtn(it, selected, label) {
   const b = el('button', 'slot' + (it ? ' r' + it.r : '') + (selected ? ' sel' : ''));
   if (it) { const im = el('img'); im.src = icon(it.s, it.t); im.alt = ''; b.append(im); b.setAttribute('aria-label', `${NAMES[it.s][it.t]}, ${RARITY[it.r]}`); }
@@ -352,7 +353,7 @@ function renderBag(body) {
   for (const [k, v] of [['Angriff', atkNow()], ['Rüstung', ST.def], ['Leben', ST.maxHp], ['Mana', ST.maxMp], ['Gold', me.gold], ['Siege', me.kills]]) { const d = el('div', 'stat'); d.append(el('small', null, k), el('b', null, String(v))); st.append(d); }
   const cols = el('div', 'cols'), left = el('div'), right = el('div'); left.style.display = right.style.display = 'grid'; left.style.gap = right.style.gap = '8px';
   const eq = el('div', 'eq');
-  for (const k of ['w', 'a', 's']) { const b = slotBtn(me.eq[k], sel && sel.where === 'eq' && sel.k === k, SLOT_NAMES[k]); b.addEventListener('click', () => { sel = { where: 'eq', k }; renderSheet(); }); eq.append(b); }
+  for (const k of EQ_SLOTS) { const b = slotBtn(me.eq[k], sel && sel.where === 'eq' && sel.k === k, SLOT_NAMES[k]); b.classList.add('eq-' + k); if (!me.eq[k]) { const gi = el('img', 'ghost'); gi.src = icon(slotKind(k), 0); gi.alt = ''; b.prepend(gi); } b.addEventListener('click', () => { sel = { where: 'eq', k }; renderSheet(); }); eq.append(b); }
   const bag = el('div', 'bag');
   for (let i = 0; i < INV_MAX; i++) { const it = me.inv[i], b = slotBtn(it, sel && sel.where === 'inv' && sel.i === i); if (!it) b.disabled = true; b.addEventListener('click', () => { sel = { where: 'inv', i }; renderSheet(); }); bag.append(b); }
   left.append(el('h3', null, 'Ausrüstung'), eq, el('h3', null, `Tasche ${me.inv.length} / ${INV_MAX}`), bag);
@@ -361,13 +362,19 @@ function renderBag(body) {
   if (!it) det.append(el('p', 'muted', 'Tippe ein Teil an, um es anzusehen und anzulegen. Verkaufen kannst du bei Händlerin Mira, veredeln bei Schmied Borin.'));
   else {
     det.append(el('div', 'nmx rt' + it.r, NAMES[it.s][it.t]), el('div', 'rt' + it.r, `${RARITY[it.r]} · ${SLOT_NAMES[it.s]} · Stufe ${it.t + 1}`));
-    const cur = me.eq[it.s], curSt = cur ? itemStats(cur) : {};
-    for (const [name, v, key] of statLines(it)) { const row = el('div', null, `${name} ${v}`); if (sel.where === 'inv') { const diff = v - (curSt[key] || 0); if (diff) row.append(el('span', diff > 0 ? 'up' : 'down', `  (${diff > 0 ? '+' : ''}${diff})`)); } det.append(row); }
+    const cur = sel.where === 'inv' ? me.eq[targetSlot(it)] : null, curSt = cur ? itemStats(cur) : {};
+    for (const [name, v, key, suf] of statLines(it)) { const row = el('div', null, `${name} ${v}${suf || ''}`); if (sel.where === 'inv') { const diff = v - (curSt[key] || 0); if (diff) row.append(el('span', diff > 0 ? 'up' : 'down', `  (${diff > 0 ? '+' : ''}${diff})`)); } det.append(row); }
     if (sel.where === 'inv') {
       const row = el('div', 'row');
       const eqB = el('button', 'btn small gold', 'Anlegen'); eqB.addEventListener('click', () => equip(sel.i));
       const dropB = el('button', 'btn small', `Verschrotten · +${Math.ceil(itemValue(it) / 3)} Gold`); dropB.addEventListener('click', () => { me.gold += Math.ceil(itemValue(it) / 3); me.inv.splice(sel.i, 1); sel = null; sfx.coin(); renderSheet(); dirty(); });
       row.append(eqB, dropB); det.append(row);
+      if (cur) { const lost = statLines(cur).filter(([, , k]) => !itemStats(it)[k]); if (lost.length) det.append(el('div', 'down', 'Fällt weg: ' + lost.map(l => `${l[0]} ${l[1]}${l[3] || ''}`).join(', '))); }
+    } else {
+      const row = el('div', 'row'), off = el('button', 'btn small', 'Ablegen');
+      off.disabled = me.inv.length >= INV_MAX;
+      off.addEventListener('click', () => { if (me.inv.length >= INV_MAX) return; me.inv.push(it); delete me.eq[sel.k]; sel = null; const r = me.hp / ST.maxHp; recalc(); me.hp = Math.max(1, Math.round(r * ST.maxHp)); drawPortrait(); sendPresence(); renderSheet(); dirty(); });
+      row.append(off); det.append(row);
     }
   }
   right.append(el('h3', null, 'Details'), det);
@@ -377,9 +384,9 @@ function renderBag(body) {
 }
 function equip(i) {
   const it = me.inv[i]; if (!it) return;
-  const prev = me.eq[it.s]; me.eq[it.s] = it; me.inv.splice(i, 1); if (prev) me.inv.push(prev);
+  const k = targetSlot(it), prev = me.eq[k]; me.eq[k] = it; me.inv.splice(i, 1); if (prev) me.inv.push(prev);
   const ratio = me.hp / ST.maxHp; recalc(); me.hp = Math.max(1, Math.round(ratio * ST.maxHp));
-  sel = { where: 'eq', k: it.s }; renderSheet(); if (modal) renderModal(); sendPresence(); drawPortrait(); dirty(); sfx.coin();
+  sel = { where: 'eq', k }; renderSheet(); if (modal) renderModal(); sendPresence(); drawPortrait(); dirty(); sfx.coin();
 }
 const TALENTS = [
   ['k', 'Kraft', 'Jeder Punkt: +3 Angriff.'],
@@ -508,11 +515,11 @@ function renderModal() {
     }
   } else {
     body.append(el('p', 'muted', `„Bring mir Gold, und ich mache aus deinem Zeug etwas Besonderes.“ Du hast ${me.gold} Gold.`));
-    for (const k of ['w', 'a', 's']) {
+    for (const k of EQ_SLOTS) {
       const it = me.eq[k]; if (!it) continue;
       const row = el('div', 'card spell'), im = el('img'); im.src = icon(it.s, it.t); im.alt = '';
       const info = el('div'); info.style.display = 'grid'; info.style.gap = '6px';
-      info.append(el('div', 'rt' + it.r, `${NAMES[it.s][it.t]} · ${RARITY[it.r]}`), el('div', 'muted', statLines(it).map(l => `${l[0]} ${l[1]}`).join(' · ')));
+      info.append(el('div', 'rt' + it.r, `${NAMES[it.s][it.t]} · ${RARITY[it.r]}`), el('div', 'muted', statLines(it).map(l => `${l[0]} ${l[1]}${l[3] || ''}`).join(' · ')));
       const btns = el('div', 'row');
       if (it.r < 4) { const c = smithCost(it, 'r'), b = el('button', 'btn small gold', `Veredeln zu ${RARITY[it.r + 1]} · ${c} Gold`); b.disabled = me.gold < c; b.addEventListener('click', () => { if (me.gold < c) return; me.gold -= c; it.r++; it.q = Math.max(it.q, Math.round(Math.random() * 100) / 100); afterSmith(); }); btns.append(b); }
       const maxT = clamp(Math.floor(ST.lvl / 3), 0, 6);
