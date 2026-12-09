@@ -4,7 +4,12 @@ Das Pixel-Abenteuer „Glimmerholm“ als Android-App. Die App ist ein WebView u
 (`app/src/main/assets/`: `index.html`, `core.js`, `gfx.js`, `logic.js`, `ui.js`), läuft komplett
 offline (Schriften liegen unter `assets/fonts/`) und speichert den Helden auf dem Handy.
 
-In der App spielst du allein: Mitspieler online, Chat und Rangliste gibt es nur in der Claude-Version.
+Die App simuliert eine belebte MMO-Welt offline: andere Abenteurer laufen herum, jagen, chatten und kämpfen
+mit dir gegen den Sturmtitanen (alle 15 Minuten). Dazu zwei weitere Städte mit Greifenflug, Gilden, Auktionshaus,
+drei Speicherplätze und Backup als Datei.
+
+App-Dateien in `assets/`: `app.js`/`app.css` (Handy-Bedienung), `edges.js` (Bodenübergänge), `bots.js` (Mitspieler und Chat),
+`towns.js` (Städte, Greif, Gilden, Auktionshaus, Weltboss), `meta.js` (Speicherplätze, Backup, Einführung).
 
 ## APK bekommen
 Jeder Push auf `main` baut automatisch eine neue APK (GitHub Actions → „APK bauen“).

@@ -133,7 +133,7 @@ function botTick(b, p, dt, now) {
       if (d > 2.2) { if (b.path && b.path.length && d > 5) botFollowPath(b, dt, BOT_SPEED * (riding ? 1.7 : 1)); else { botStep(b, m.x + Math.cos(b.seedA || (b.seedA = rnd(0, 6.28))) * 1.6, m.y + Math.sin(b.seedA) * 1.2, BOT_SPEED, dt); } }
       else if (now >= b.atkAt && scene === 'world') {
         b.atkAt = now + rnd(800, 1100); p.swingAt = now; b.dir = Math.abs(m.x - b.x) > Math.abs(m.y - b.y) ? (m.x > b.x ? 1 : 3) : (m.y > b.y ? 0 : 2);
-        hostHit(WB_SP, Math.round(botAtk(b) * .5 * rnd(.8, 1.2)), b.id, false);
+        hostHit(WB_SP, Math.round(botAtk(b) * .35 * rnd(.8, 1.2)), b.id, false);
       }
     }
   } else if (b.mode === 'town') {

@@ -253,7 +253,7 @@ const MT = [
   { name: 'Feuerwichtel', pl: 'Feuerwichtel', hp: 140, dmg: 20, spd: 3.4, aggro: 6, reach: .9, cd: 1000, xp: 60, respawn: 1e12, gold: [10, 20], loot: .3, tier: 3, leash: 12, top: 24 },
   { name: 'Höhlenspinne', pl: 'Höhlenspinnen', hp: 55, dmg: 8, spd: 3.6, aggro: 5.5, reach: .9, cd: 1000, xp: 20, respawn: 1e12, gold: [3, 8], loot: .2, tier: 1, leash: 12, top: 16 },
   { name: 'Spinnenkönigin', pl: 'Spinnenköniginnen', hp: 700, dmg: 18, spd: 2.6, aggro: 8, reach: 1.5, cd: 1200, xp: 380, respawn: 1e12, gold: [80, 140], loot: 1, tier: 2, leash: 16, top: 46, boss: true },
-  { name: 'Sturmtitan', pl: 'Sturmtitanen', hp: 9000, dmg: 36, spd: 1.8, aggro: 9, reach: 2.0, cd: 1500, xp: 2500, respawn: 1e12, gold: [400, 700], loot: 1, tier: 4, leash: 20, top: 80, boss: true },
+  { name: 'Sturmtitan', pl: 'Sturmtitanen', hp: 14000, dmg: 36, spd: 1.8, aggro: 9, reach: 2.0, cd: 1500, xp: 2500, respawn: 1e12, gold: [400, 700], loot: 1, tier: 4, leash: 20, top: 80, boss: true },
 ];
 const BOSS = t => !!MT[t].boss;
 const spawns = [];
