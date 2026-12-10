@@ -93,9 +93,10 @@ function moveM(m, tx, ty, spd, dt) {
   if (!inSafe(m.x, ny) && canStand(m.x, ny, .3)) m.y = ny;
   if (Math.abs(dx) > .05) m.face = dx > 0 ? 1 : -1;
 }
+const windMs = m => BOSS(m.t) ? 520 : 400;
 function simOne(m, players, dt, now, aggroMul, onAttack) {
   const def = MT[m.t];
-  if (now < m.frozenUntil) { m.hpPct = m.hp / m.max * 100; return; }
+  if (now < m.frozenUntil) { m.wind = 0; m.hpPct = m.hp / m.max * 100; return; }
   const dHome = Math.hypot(m.x - m.hx, m.y - m.hy);
   if (m.returning) { moveM(m, m.hx, m.hy, def.spd * 1.4, dt); if (dHome < .5) { m.returning = false; m.hp = m.max; } m.hpPct = m.hp / m.max * 100; return; }
   if (dHome > def.leash) { m.returning = true; m.target = null; return; }
@@ -111,10 +112,21 @@ function simOne(m, players, dt, now, aggroMul, onAttack) {
       if (!m.skillAt) m.skillAt = now + 2500;
       else { m.skillAt = now + rnd(4500, 6500); addTele(tgt.x, tgt.y, (m.t === 6 || m.t === 9) ? 2.4 : 1.8, 1200, Math.round(def.dmg * 1.6), m.t, true); }
     }
-    if (d > def.reach) moveM(m, tgt.x, tgt.y, def.spd * (m.elite ? 1.1 : 1), dt);
-    else if (now >= m.cd) { m.cd = now + def.cd; m.lunge = now; onAttack(tgt, Math.round(def.dmg * (m.elite ? 1.5 : 1) * rnd(.85, 1.15)), m); }
+    // Nahkämpfer holen kurz aus (sichtbarer Ring), bevor sie treffen: wer rechtzeitig weggeht oder ausweicht, bekommt nichts ab.
+    if (m.wind) {
+      if (now >= m.wind) {
+        m.wind = 0; m.cd = now + Math.max(300, def.cd - windMs(m)); m.lunge = now;
+        if (d <= def.reach * 1.3 + .2) onAttack(tgt, Math.round(def.dmg * (m.elite ? 1.5 : 1) * rnd(.85, 1.15)), m);
+        else if (tgt.peer === myPeer) floatText(m.x, m.y - 1.2, 'Daneben', '#cfe8ff');
+      }
+    }
+    else if (d > def.reach) moveM(m, tgt.x, tgt.y, def.spd * (m.elite ? 1.1 : 1), dt);
+    else if (now >= m.cd) {
+      if (def.ranged) { m.cd = now + def.cd; m.lunge = now; onAttack(tgt, Math.round(def.dmg * (m.elite ? 1.5 : 1) * rnd(.85, 1.15)), m); }
+      else { m.wind = now + windMs(m); m.windAt = now; }
+    }
   } else {
-    m.target = null;
+    m.target = null; m.wind = 0;
     if (!m.wander || now > m.wander.until) { const a = Math.random() * 6.28, rr = Math.random() * 3; m.wander = { x: m.hx + Math.cos(a) * rr, y: m.hy + Math.sin(a) * rr, until: now + rnd(2000, 6000) }; }
     if (Math.hypot(m.wander.x - m.x, m.wander.y - m.y) > .2) moveM(m, m.wander.x, m.wander.y, def.spd * .35, dt);
     if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * .02 * dt);

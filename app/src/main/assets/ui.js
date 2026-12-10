@@ -98,6 +98,11 @@ function draw(now) {
       { const ml = window.myLabel ? window.myLabel() : ''; if (ml) heads.push({ X, Y: KY, label: ml, mine: true, id: 'me', z }); }
     }
   }
+  // Ausholen der Gegner: Ring zieht sich zusammen, dann kommt der Schlag
+  for (const m of viewMonsters()) if (m.wind && now < m.wind) {
+    const X = m.x * s - cam.cx, Y = m.y * s - cam.cy, k = clamp(1 - (m.wind - now) / windMs(m), 0, 1), R = (BOSS(m.t) ? 30 : 13) * z * (1.5 - .5 * k);
+    ctx.strokeStyle = `rgba(255,${Math.round(210 - 150 * k)},70,${.35 + .6 * k})`; ctx.lineWidth = (1.5 + 1.5 * k) * z; ctx.beginPath(); ctx.ellipse(X, Y, R, R * .38, 0, 0, Math.PI * 2); ctx.stroke();
+  }
   if (target != null) { const m = findMon(target); if (m) { const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; ctx.strokeStyle = 'rgba(255,90,70,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, (BOSS(m.t) ? 26 : 12) * z, (BOSS(m.t) ? 8 : 4) * z, 0, 0, Math.PI * 2); ctx.stroke(); } }
   // Projektile
   for (const p of projs) { const X = p.x * s - cam.cx, Y = p.y * s - cam.cy; circ(ctx, X, Y, 9 * z, 'rgba(255,140,40,.35)'); circ(ctx, X, Y, 6 * z, '#e8541d'); circ(ctx, X, Y, 4 * z, '#f39c12'); circ(ctx, X - z, Y - z, 2 * z, '#ffe27a'); }
@@ -397,7 +402,7 @@ function renderBag(body) {
     }
   }
   right.append(el('h3', null, 'Details'), det);
-  const petCard = el('div', 'card'); petCard.append(el('h3', null, 'Begleiter'), el('p', 'muted', me.pet ? 'Dein Fuchs begleitet dich, beißt Gegner in deiner Nähe und bringt dir Beute.' : 'Noch kein Begleiter. Händlerin Mira hat einen Fuchs, der ein Zuhause sucht.'));
+  const petCard = el('div', 'card'); petCard.append(el('h3', null, 'Begleiter'), el('p', 'muted', (me.mon && me.mon.started) ? 'Deine Kreaturen findest du oben im Reiter „Kreaturen“. Die vorderste im Team läuft mit dir und kämpft mit.' : me.pet ? 'Dein Fuchs begleitet dich, beißt Gegner in deiner Nähe und bringt dir Beute.' : 'Noch kein Begleiter. Händlerin Mira hat einen Fuchs, der ein Zuhause sucht.'));
   right.append(petCard);
   cols.append(left, right); body.append(st, cols);
 }
