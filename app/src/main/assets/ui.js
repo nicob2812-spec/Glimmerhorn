@@ -109,7 +109,7 @@ function draw(now) {
   drawEffects(now, cam);
   drawParticles(now, cam);
   for (const bd of birds) { const X = bd.x * s - cam.cx, Y = bd.y * s - cam.cy, wing = Math.sin(now / 80 + bd.seed * 9) * 4 * z; ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(X - 3 * z, Y + 30 * z, 6 * z, 2 * z); ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 1.8 * z; ctx.beginPath(); ctx.moveTo(X - 6 * z, Y - wing); ctx.lineTo(X, Y); ctx.lineTo(X + 6 * z, Y - wing); ctx.stroke(); }
-  const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR;
+  const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR && curBiome !== BI.FROST && curBiome !== BI.CRYSTAL;
   if (world && (curBiome === BI.SWAMP || (curBiome === BI.RUINS && DI.night))) for (let i = 0; i < 7; i++) {
     const fx = ((hash(i + 1) * vw * 1.6 + t0 * (8 + i * 3)) % (vw * 1.6)) - vw * .3, fy = hash(i + 50) * vh, fr = 120 + hash(i + 90) * 140;
     const gr = ctx.createRadialGradient(fx, fy, 0, fx, fy, fr); gr.addColorStop(0, 'rgba(225,235,230,.16)'); gr.addColorStop(1, 'rgba(225,235,230,0)'); ctx.fillStyle = gr; ctx.fillRect(fx - fr, fy - fr, fr * 2, fr * 2);
@@ -147,9 +147,9 @@ function draw(now) {
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i], age = (now - f.t) / 1000;
     if (age > 1) { floats.splice(i, 1); continue; }
-    const X = f.x * s - cam.cx, Y = f.y * s - cam.cy - age * 30, pop = f.big ? 1 + Math.max(0, .4 - age) : 1;
+    const X = f.x * s - cam.cx, Y = f.y * s - cam.cy - age * 30, pop = f.big ? 1 + Math.max(0, .22 - age) * 4 : 1 + Math.max(0, .12 - age) * 3;
     ctx.font = `700 ${(f.big ? 17 : 13) * z * pop}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.globalAlpha = 1 - age * age;
-    ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.strokeText(f.txt, X, Y); ctx.fillStyle = f.col; ctx.fillText(f.txt, X, Y); ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = f.big ? 4 : 3; ctx.lineJoin = 'round'; ctx.strokeText(f.txt, X, Y); ctx.fillStyle = f.col; ctx.fillText(f.txt, X, Y); ctx.globalAlpha = 1;
   }
   const hpR = me.hp / ST.maxHp;
   if (!me.dead && hpR < .3) { const a = (.3 - hpR) / .3 * (.45 + .2 * Math.sin(now / 160)); const gr = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * .3, vw / 2, vh / 2, Math.max(vw, vh) * .7); gr.addColorStop(0, 'rgba(160,0,0,0)'); gr.addColorStop(1, `rgba(160,0,0,${a})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }

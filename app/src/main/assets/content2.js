@@ -86,7 +86,8 @@ enterDungeon = function (def) {
     if (dungeon.carriers) for (const i of dungeon.carriers) { const m = DM.get(i); if (m) { m.elite = true; m.max = MT[m.t].hp * 3; m.hp = m.max; m.carrier = true; } }
     const hint = { cages: 'Ein magisches Siegel schützt den Hauptmann. Befreie die drei Gefangenen, dann öffnen sie das Tor!', runes: 'Ein Eissiegel umgibt die Königin. Lies die Steintafel am Eingang und aktiviere die Runen in der richtigen Reihenfolge.',
       levers: 'Ein Schlangensiegel schützt den Priester. Bringe mit den vier Hebeln alle Lampen vor seiner Kammer zum Leuchten.', crystals: 'Ein Sternensiegel schützt Vandor. Drei Wächter mit leuchtenden Kristallen streifen umher. Bring ihre Kristalle zum Altar am Eingang.' }[dungeon.pk];
-    setTimeout(() => { toast(hint); addSys(hint); }, 900);
+    const hint2 = dungeon.def.id >= 8 ? { runes: 'Ein Siegel aus ewigem Eis schützt den Gletscherkönig. Lies die Steintafel am Eingang und aktiviere die Runen in der richtigen Reihenfolge.', levers: 'Ein Götzensiegel schützt die Hohepriesterin. Bringe mit den vier Hebeln alle Lampen vor ihrer Kammer zum Leuchten.', crystals: 'Ein Prismensiegel schützt den Fürsten. Drei Wächter mit leuchtenden Kristallen streifen umher. Bring ihre Kristalle zum Altar am Eingang.' }[dungeon.pk] : null;
+    setTimeout(() => { toast(hint2 || hint); addSys(hint2 || hint); }, 900);
   }
   return r;
 };
@@ -189,7 +190,7 @@ simOne = function (m, players, dt, now, aggroMul, onAttack) {
   if (m.sealed) { m.hp = m.max; m.hpPct = 100; m.target = null; return; }
   const def = MT[m.t], hpBefore = m.hp, lungeBefore = m.lunge;
   // Bosse: eigene Fähigkeiten und Phasen
-  if (scene === 'dungeon' && m.t >= T_NEW && BOSS(m.t) && m.target) {
+  if (scene === 'dungeon' && m.t >= T_NEW && m.t < T2 && BOSS(m.t) && m.target) {
     const tgt = players.find(p => p.peer === m.target);
     if (tgt) {
       const pct = m.hp / m.max;

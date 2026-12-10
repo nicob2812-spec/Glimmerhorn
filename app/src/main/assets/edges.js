@@ -4,6 +4,7 @@
 const EDGE_PRI = new Map([
   [G.WATER, 0], [G.BOG, 1], [G.LAVA, 1], [G.SWAMP, 2], [G.SAND, 3], [G.DSAND, 3], [G.ASH, 3],
   [G.DIRT, 4], [G.RUIN, 4], [G.PATH, 5], [G.GRASS, 6], [G.FLOWERS, 6], [G.DGRASS, 7],
+  [G.ICE, 1], [G.CRACK, 2], [G.CRYS, 4], [G.SNOW, 6], [G.JUNGLE, 7],
 ]);
 const EDGE_GROUP = g => g === G.FLOWERS ? G.GRASS : g;
 // edgeSp[g][dir]: dir 0 = Nachbar oben, 1 = rechts, 2 = unten, 3 = links

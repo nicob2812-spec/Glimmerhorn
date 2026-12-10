@@ -165,7 +165,7 @@ function renderWorkbench(body) {
     b.disabled = !canCraft(r);
     b.addEventListener('click', () => {
       if (!canCraft(r)) return;
-      if (r.id !== 'pot' && me.inv.length >= INV_MAX) { toast('Deine Tasche ist voll.'); return; }
+      if (r.id !== 'pot' && !r.nobag && me.inv.length >= INV_MAX) { toast('Deine Tasche ist voll.'); return; }
       me.gold -= r.gold; for (const [k, n] of Object.entries(r.need)) me.mat[k] -= n;
       const res = r.make(); me.crafted++;
       sfx.clang(); setTimeout(sfx.clang, 140); sfx.chest(); effects.push({ k: 'pillar', x: me.x, y: me.y, t: performance.now(), col: '255,170,80' });

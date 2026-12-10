@@ -176,6 +176,31 @@ const G2 = (() => {
     else if (t === G.CWALL) bricks(['#2e2723', '#332b26', '#2a231f'], '#16110e', 141, '#3d4a3a');
     else if (t === G.KWALL) bricks(['#2c2a36', '#312f3c', '#282632'], '#15141b', 143, '#3a5a3a');
     else if (t === G.MWALL) bricks(['#2a1a16', '#30201a', '#261612'], '#120a08', 145, '#a8381a');
+    else if (t === G.SNOW) {
+      field(['#c4d2e0', '#d2deea', '#dde7f0', '#e8eff6', '#f2f6fa', '#ffffff'], 151, null, .5);
+      for (let k = 0; k < 4; k++) { const [x, y] = spot(k + 1); set(x, y, '#ffffff'); set(x + 1, y, '#ffffff'); set(x, y + 1, '#b4c6d8'); set(x + 1, y + 1, '#b4c6d8'); }
+      if (R(40) < .3) { const [x, y] = spot(41); tuft(x, y, '#6a7a5a', '#9aa888'); }
+    }
+    else if (t === G.ICE) {
+      field(['#6aa6cc', '#7cb6d8', '#8fc4e2', '#a2d0ea', '#b8dcf0', '#d0eaf8'], 161, (x, y) => Math.sin((x - y + pn(x, y, 4, 163) * 8) / N * Math.PI * 4) * .12);
+      for (let k = 0; k < 2; k++) { let [x, y] = spot(k + 1); for (let i = 0; i < 8; i++) { set(x, y, '#eefaff', 200); x += 1; y += R(k * 7 + i) < .45 ? 1 : R(k * 7 + i) > .8 ? -1 : 0; } }
+      for (let k = 0; k < 2; k++) { const [x, y] = spot(k + 20); set(x, y, '#ffffff'); set(x + 1, y + 1, '#ffffff', 160); }
+    }
+    else if (t === G.JUNGLE) {
+      field(['#14502a', '#1a6032', '#21703a', '#2a8244', '#36964e', '#48aa58'], 171);
+      for (let k = 0; k < 10; k++) { const [x, y] = spot(k + 1); tuft(x, y, R(k + 5) < .5 ? '#0f4222' : '#165228', R(k + 9) < .5 ? '#7ad06a' : '#5cc070'); }
+      for (let k = 0; k < 2; k++) { const [x, y] = spot(k + 30); if (R(k + 33) < .6) flower(x, y, ['#ff5a7a', '#ffb02a', '#d070ff'][Math.floor(R(k + 36) * 3)]); }
+      if (R(60) < .4) { const [x, y] = spot(61); for (let i = 0; i < 5; i++) set(x + i, y + (i % 2), '#0d3a1e'); }
+    }
+    else if (t === G.CRYS) {
+      field(['#3c3058', '#463864', '#514170', '#5d4b7e', '#6a568c', '#78629a'], 181);
+      for (let k = 0; k < 4; k++) { const [x, y] = spot(k + 1); pebble(x, y, '#8a74b8', '#d8c8ff', '#33284c'); }
+      for (let k = 0; k < 2; k++) { const [x, y] = spot(k + 20); if (R(k + 22) < .6) { set(x, y, '#9ff0ff'); set(x, y - 1, '#e8fcff'); set(x + 1, y, '#5ab8d8'); } }
+    }
+    else if (t === G.CRACK) {
+      field(['#1c1628', '#221a30', '#281f38', '#2f2540', '#372c4a'], 191);
+      for (let k = 0; k < 3; k++) { let [x, y] = spot(k + 1); const c = k % 2 ? '#7fe0ff' : '#c070ff'; for (let i = 0; i < 9; i++) { set(x, y, i % 4 === 0 ? '#ffffff' : c); set(x, y + 1, c, 90); x += 1; y += R(k * 11 + i) < .4 ? 1 : R(k * 11 + i) > .75 ? -1 : 0; } }
+    }
     else continue;
     g.putImageData(im, v * N, t * N);
   }
@@ -304,6 +329,7 @@ function g2Trunk(g, x, y, w, h, dark, mid, light) { g.fillStyle = mid; g.fillRec
   });
 })();
 
+if (typeof world2Objects === 'function') world2Objects();
 // Alle Objekt-Bilder: 1-Pixel-Umriss in dunkler Eigenfarbe, Licht oben links, Schatten unten rechts
 const OBJ_SIL = {};
 (function bakeObjects() {
@@ -354,7 +380,7 @@ function g2BuildTint() {
   if (g2Tint || typeof ground === 'undefined') return;
   const dark = mk(W, H, () => {}), light = mk(W, H, () => {});
   const dg = dark.getContext('2d'), lg = light.getContext('2d'), di = dg.createImageData(W, H), li = lg.createImageData(W, H), dd = di.data, ld = li.data;
-  const TALL = new Set([O.TREE, O.PINE, O.DEAD, O.PALM]);
+  const TALL = new Set([O.TREE, O.PINE, O.DEAD, O.PALM, O.JTREE, O.SPINE]);
   // Wassertiefe: Abstand zum Ufer
   const dist = new Int16Array(W * H).fill(99), q = [];
   for (let i = 0; i < W * H; i++) if (ground[i] !== G.WATER) { dist[i] = 0; q.push(i); }

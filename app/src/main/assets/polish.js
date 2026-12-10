@@ -16,7 +16,7 @@ updateHud = function (now) {
   if (scene === 'world') {
     const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR;
     const sym = DI.label === 'Nacht' ? '☾' : DI.label === 'Tag' ? '☀' : '◐';
-    setText('hudTime', `${sym} ${gameClock()}${rain ? ' · Regen' : ''}`);
+    setText('hudTime', `${sym} ${gameClock()}${curBiome === BI.FROST ? ' · Schnee' : rain && curBiome !== BI.CRYSTAL ? ' · Regen' : ''}`);
   }
   if (DI.label !== lastDayLabel) {
     if (lastDayLabel !== null && scene === 'world') {
@@ -158,7 +158,7 @@ handleKill = function (msg) {
 };
 
 // ---------- Partikel ----------
-const STEP_GROUND = new Set([G.SAND, G.DSAND, G.DIRT, G.PATH, G.ASH, G.RUIN]);
+const STEP_GROUND = new Set([G.SAND, G.DSAND, G.DIRT, G.PATH, G.ASH, G.RUIN, G.SNOW, G.CRYS]);
 let lastStepFx = 0;
 const _stepP = step;
 step = function (dt, now) {

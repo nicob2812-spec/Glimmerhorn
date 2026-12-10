@@ -30,6 +30,11 @@ const atlas = mk(TS * 4, TS * NG, g => {
     else if (t === G.KWALL) { bricks('#2c2a36', '#2a2833', '#1b1a22'); dots('#3a5a3a', 2, 3, 3, 7); }
     else if (t === G.MAGMA) { base('#3b2a26', '#382722'); dots('#4d3530', 5, 3, 2, 1); dots('#c9481c', 2, 3, 1, 9); dots('#ff9a3a', 1, 2, 1, 30); }
     else if (t === G.MWALL) { bricks('#2a1a16', '#281813', '#160d0a'); dots('#a8381a', 3, 2, 2, 5); }
+    else if (t === G.SNOW) { base('#e8eef4', '#e2e9f0'); dots('#cfd9e4', 4, 4, 2, 1); dots('#ffffff', 3, 2, 1, 30); }
+    else if (t === G.ICE) { base('#a8d4ea', '#a0cee6'); dots('#d0ecf8', 3, 8, 1, 1); dots('#7ab4d4', 2, 5, 1, 9); }
+    else if (t === G.JUNGLE) { base('#2f8a4a', '#2b8445'); dots('#1f6a36', 6, 2, 5, 1); dots('#58b860', 3, 1, 4, 30); }
+    else if (t === G.CRYS) { base('#5a4a78', '#564674'); dots('#46385f', 5, 3, 2, 1); dots('#8a74b8', 2, 2, 2, 30); }
+    else if (t === G.CRACK) { base('#2a2238', '#282036'); dots('#c070ff', 2, 6, 1, 1); dots('#7fe0ff', 1, 3, 1, 9); }
   }
 });
 const circ = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(.1, r), 0, Math.PI * 2); g.fill(); };
@@ -83,11 +88,11 @@ OBJ[O.CAVE] = { ox: -16, oy: -30, c: mk(64, 62, g => {
 }) };
 
 // Minikarte der Welt
-const MM_COL = ['#2f6f9f', '#e4d199', '#6aad4c', '#6aad4c', '#3f7d3a', '#e8c27a', '#4f6b3a', '#2f412b', '#8b7a5e', '#8f8a80', '#c9a46a', '#bdb6a8', '#4a3f3b', '#d2481c', '#9a6b3c', '#6a6058', '#1e1916', '#6a6878', '#1d1c25', '#4d3530', '#1a0f0c'];
+const MM_COL = ['#2f6f9f', '#e4d199', '#6aad4c', '#6aad4c', '#3f7d3a', '#e8c27a', '#4f6b3a', '#2f412b', '#8b7a5e', '#8f8a80', '#c9a46a', '#bdb6a8', '#4a3f3b', '#d2481c', '#9a6b3c', '#6a6058', '#1e1916', '#6a6878', '#1d1c25', '#4d3530', '#1a0f0c', '#e8eef4', '#a8d4ea', '#2f8a4a', '#5a4a78', '#3a2c58'];
 const mmBase = mk(W, H, g => {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = obj[i];
-    g.fillStyle = (o === O.TREE || o === O.PINE || o === O.PALM) ? '#24572c' : (o === O.HOUSE || o === O.HPART) ? '#a8473a' : o === O.CAVE ? '#c58af5' : (o && !ODECO.has(o)) ? '#5b5650' : MM_COL[ground[i]];
+    g.fillStyle = (o === O.TREE || o === O.PINE || o === O.PALM) ? '#24572c' : o === O.JTREE ? '#14602e' : o === O.SPINE ? '#9fb8c0' : o === O.CRYSTAL ? '#c9a0ff' : (o === O.HOUSE || o === O.HPART) ? '#a8473a' : o === O.CAVE ? '#c58af5' : (o && !ODECO.has(o)) ? '#5b5650' : MM_COL[ground[i]];
     g.fillRect(x, y, 1, 1);
   }
 });

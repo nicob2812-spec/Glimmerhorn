@@ -110,19 +110,19 @@ function simOne(m, players, dt, now, aggroMul, onAttack) {
     m.face = tgt.x >= m.x ? 1 : -1;
     if (BOSS(m.t) && now > (m.skillAt || 0)) {
       if (!m.skillAt) m.skillAt = now + 2500;
-      else { m.skillAt = now + rnd(4500, 6500); addTele(tgt.x, tgt.y, (m.t === 6 || m.t === 9) ? 2.4 : 1.8, 1200, Math.round(def.dmg * 1.6), m.t, true); }
+      else { m.skillAt = now + rnd(4500, 6500); addTele(tgt.x, tgt.y, (m.t === 6 || m.t === 9) ? 2.4 : 1.8, 1200, Math.round(def.dmg * (m.pw || 1) * 1.6), m.t, true); }
     }
     // Nahkämpfer holen kurz aus (sichtbarer Ring), bevor sie treffen: wer rechtzeitig weggeht oder ausweicht, bekommt nichts ab.
     if (m.wind) {
       if (now >= m.wind) {
         m.wind = 0; m.cd = now + Math.max(300, def.cd - windMs(m)); m.lunge = now;
-        if (d <= def.reach * 1.3 + .2) onAttack(tgt, Math.round(def.dmg * (m.elite ? 1.5 : 1) * rnd(.85, 1.15)), m);
+        if (d <= def.reach * 1.3 + .2) onAttack(tgt, Math.round(def.dmg * (m.pw || 1) * (m.elite ? 1.5 : 1) * rnd(.85, 1.15)), m);
         else if (tgt.peer === myPeer) floatText(m.x, m.y - 1.2, 'Daneben', '#cfe8ff');
       }
     }
     else if (d > def.reach) moveM(m, tgt.x, tgt.y, def.spd * (m.elite ? 1.1 : 1), dt);
     else if (now >= m.cd) {
-      if (def.ranged) { m.cd = now + def.cd; m.lunge = now; onAttack(tgt, Math.round(def.dmg * (m.elite ? 1.5 : 1) * rnd(.85, 1.15)), m); }
+      if (def.ranged) { m.cd = now + def.cd; m.lunge = now; onAttack(tgt, Math.round(def.dmg * (m.pw || 1) * (m.elite ? 1.5 : 1) * rnd(.85, 1.15)), m); }
       else { m.wind = now + windMs(m); m.windAt = now; }
     }
   } else {
@@ -236,7 +236,7 @@ function cast(i) {
   if (ST.lvl < sp.lvl) { toast(`${sp.name} lernst du auf Stufe ${sp.lvl}.`); return; }
   if (now < spellCd[i]) return;
   if (me.mp < sp.mp) { toast('Nicht genug Mana.'); return; }
-  me.mp -= sp.mp; spellCd[i] = now + sp.cd * CB.cd[i]; dismount();
+  me.mp -= sp.mp; spellCd[i] = now + sp.cd * (sp.o != null ? CB.cd[sp.o] : (window.spellCdMul ? window.spellCdMul(sp) : 1)); dismount();
   if (sp.id === 'fire') {
     const tg = (target != null && findMon(target)) || nearestMonster(9);
     let vx = FACE[me.dir][0], vy = FACE[me.dir][1];
@@ -259,7 +259,7 @@ function cast(i) {
     for (const m of viewMonsters()) if (Math.hypot(m.x - me.x, m.y - me.y) < 3.2) dealDamage(m, .9, { freeze: true, col: '#bfeaff', spell: true });
     effects.push({ k: 'frost', x: me.x, y: me.y, t: now }); send('fx', { k: 'frost', x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10 });
     sfx.frost(); shake(3, 150);
-  }
+  } else if (window.castExtra) window.castExtra(sp, now, i);
   sendPresence();
 }
 function explode(p, now) {
@@ -293,7 +293,7 @@ function takeDamage(d, t) {
   const now = performance.now();
   if (me.dead || inSafe(me.x, me.y)) return;
   if (now < me.invulnUntil) { floatText(me.x, me.y - 1.2, 'Ausgewichen', '#f6dc94'); return; }
-  const dmg = Math.max(1, Math.round(d * 60 / (60 + ST.def * 3)));
+  const dmg = Math.max(1, Math.round(d * 100 / (100 + ST.def * 1.5)));
   me.hp -= dmg; lastHurt = now; dismount();
   floatText(me.x, me.y - 1.2, '-' + dmg, '#ff6b5a');
   effects.push({ k: 'slash', x: me.x, y: me.y, t: now });
@@ -304,7 +304,7 @@ function takeDamage(d, t) {
 function die() {
   me.dead = true; me.hp = 0; target = null; path = []; pendingInteract = null; attackHeld = false;
   const lost = Math.floor(me.gold * .1); me.gold -= lost;
-  const where = scene === 'dungeon' ? 'am Eingang des Dungeons' : me.camp >= 0 ? (CAMPS[me.camp].town ? 'in ' : 'am ') + CAMPS[me.camp].name : 'im Dorf';
+  const where = scene === 'dungeon' ? 'am Eingang des Dungeons' : me.camp >= 0 ? (CAMPS[me.camp].own ? 'in deinem Lager' : (CAMPS[me.camp].town ? 'in ' : 'am ') + CAMPS[me.camp].name) : 'im Dorf';
   document.getElementById('veilText').textContent = (lost ? `Du verlierst ${lost} Gold. ` : '') + `Du wachst gleich ${where} auf.`;
   document.getElementById('veil').hidden = false;
   sfx.die(); dirty();
@@ -715,7 +715,7 @@ function zoneTick(now) {
     zoneShown = key;
     document.getElementById('bannerTitle').textContent = z.title; document.getElementById('bannerSub').textContent = z.sub;
     const bn = document.getElementById('banner'); bn.classList.add('show'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => bn.classList.remove('show'), 2600);
-    if (z.key.startsWith('b') && !(me.zones & (1 << z.b))) {
+    if (z.key.startsWith('b') && z.b < 20 && !(me.zones & (1 << z.b))) {
       me.zones |= 1 << z.b; const xp = 40 * (z.b + 1);
       setTimeout(() => { toast(`Neues Gebiet entdeckt: ${z.title}. +${xp} EP`); gainXp(xp); }, 900);
     }

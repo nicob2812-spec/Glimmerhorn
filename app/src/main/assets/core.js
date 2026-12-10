@@ -1,6 +1,7 @@
 'use strict';
 // ================= Grundlagen =================
-const W = 128, H = 96, TS = 32, CX = 64, CY = 48, SAFE_R = 10;
+// Die Welt ist seit v1.0.19 viermal so groß. Die alte Insel (W0 x H0) liegt unverändert oben links, damit alte Spielstände passen; die neuen Länder baut world2.js.
+const W0 = 128, H0 = 96, W = 256, H = 192, TS = 32, CX = 64, CY = 48, SAFE_R = 10;
 const LAIR = { x: 104, y: 16 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -47,8 +48,8 @@ let DI = dayInfo();
 
 // ================= Karten =================
 const G = { WATER: 0, SAND: 1, GRASS: 2, FLOWERS: 3, DGRASS: 4, DSAND: 5, SWAMP: 6, BOG: 7, DIRT: 8, RUIN: 9, PATH: 10, PLAZA: 11, ASH: 12, LAVA: 13, BRIDGE: 14,
-  CAVE: 15, CWALL: 16, CRYPT: 17, KWALL: 18, MAGMA: 19, MWALL: 20 };
-const NG = 21;
+  CAVE: 15, CWALL: 16, CRYPT: 17, KWALL: 18, MAGMA: 19, MWALL: 20, SNOW: 21, ICE: 22, JUNGLE: 23, CRYS: 24, CRACK: 25 };
+const NG = 26;
 const GBLOCK = new Set([G.WATER, G.BOG, G.LAVA, G.CWALL, G.KWALL, G.MWALL]);
 const GWALL = new Set([G.CWALL, G.KWALL, G.MWALL]);
 const O = { NONE: 0, TREE: 1, PINE: 2, CACTUS: 3, ROCK: 4, SROCK: 5, DEAD: 6, GRAVE: 7, WALL: 8, BONES: 9, MUSH: 10, HOUSE: 11, HPART: 12, WELL: 13,
@@ -57,10 +58,10 @@ const O = { NONE: 0, TREE: 1, PINE: 2, CACTUS: 3, ROCK: 4, SROCK: 5, DEAD: 6, GR
 const ODECO = new Set([O.NONE, O.BONES, O.MUSH, O.DBONES, O.FLOWERBED, O.PORTAL, O.TORCH]);
 const SWAY = new Set([O.TREE, O.PINE, O.DEAD, O.PALM]);
 const DYN = new Set([O.LANTERN, O.CAMPFIRE, O.SHRINE, O.BRAZIER, O.TORCH, O.PORTAL]);
-const BI = { MEADOW: 0, FOREST: 1, DESERT: 2, SWAMP: 3, RUINS: 4, LAIR: 5 };
-const ZONE_NAMES = ['Grünland', 'Nordwald', 'Ostwüste', 'Südsumpf', 'Westruinen', 'Aschehort'];
-const ZONE_SUB = ['Schleime und Sonnenschein', 'Wölfe zwischen den Tannen', 'Skorpione unter glühender Sonne', 'Giftkröten im Nebel', 'Skelette zwischen alten Gräbern', 'Hier haust der Aschedrache'];
-const BIOME_GROUND = [G.GRASS, G.DGRASS, G.DSAND, G.SWAMP, G.DIRT, G.ASH];
+const BI = { MEADOW: 0, FOREST: 1, DESERT: 2, SWAMP: 3, RUINS: 4, LAIR: 5, FROST: 6, JUNGLE: 7, CRYSTAL: 8, SEA: 31 };
+const ZONE_NAMES = ['Grünland', 'Nordwald', 'Ostwüste', 'Südsumpf', 'Westruinen', 'Aschehort', 'Frostlande', 'Smaragddschungel', 'Kristallöde']; ZONE_NAMES[31] = 'Offenes Meer';
+const ZONE_SUB = ['Schleime und Sonnenschein', 'Wölfe zwischen den Tannen', 'Skorpione unter glühender Sonne', 'Giftkröten im Nebel', 'Skelette zwischen alten Gräbern', 'Hier haust der Aschedrache', 'Ewiger Schnee und heulende Yetis', 'Ranken, Raubkatzen und alte Götzen', 'Singende Kristalle unter violettem Himmel']; ZONE_SUB[31] = 'Nichts als Wasser';
+const BIOME_GROUND = [G.GRASS, G.DGRASS, G.DSAND, G.SWAMP, G.DIRT, G.ASH, G.SNOW, G.JUNGLE, G.CRYS];
 const ground = new Uint8Array(W * H), obj = new Uint8Array(W * H), biome = new Uint8Array(W * H), variant = new Uint8Array(W * H), distN = new Float32Array(W * H);
 const lights = [];
 // aktuelle Karte (Welt oder Dungeon)
@@ -78,6 +79,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const i = idx(x, y);
   const dx = (x - CX) / CX, dy = (y - CY) / CY, d = Math.hypot(dx, dy);
   distN[i] = d; variant[i] = Math.floor(h2(x, y, 11) * 4);
+  if (x >= W0 || y >= H0) { biome[i] = BI.SEA; ground[i] = G.WATER; continue; }
   const dl = Math.hypot(x - LAIR.x, y - LAIR.y);
   let e = .55 * noise(x, y, 14, 1) + .3 * noise(x, y, 6, 2) + .15 * noise(x, y, 3, 5) - d * .8 + .42;
   if (dl < 10) e = Math.max(e, .3);
@@ -389,7 +391,7 @@ const UNIQUES = {
   brakk: { s: 'g', name: 'Brakks Faustkeil', b: { atk: 10, crit: 5 } },
   elva: { s: 'r', name: 'Elvas Sternenring', b: { mp: 30, spell: 8 } },
 };
-const itemName = it => (it && it.u && UNIQUES[it.u]) ? UNIQUES[it.u].name : NAMES[it.s][it.t];
+const itemName = it => ((it && it.u && UNIQUES[it.u]) ? UNIQUES[it.u].name : NAMES[it.s][it.t]) + (it && it.up > 0 ? ' +' + it.up : '');
 function validItem(it) {
   return it && typeof it === 'object' && ITEM_KINDS.includes(it.s) && Number.isInteger(it.t) && it.t >= 0 && it.t <= 6 &&
     Number.isInteger(it.r) && it.r >= 0 && it.r <= 4 && typeof it.q === 'number' && it.q >= 0 && it.q <= 1 && (it.u == null || (UNIQUES[it.u] && UNIQUES[it.u].s === it.s));
@@ -403,10 +405,10 @@ function rollItem(tier, bonus = 0) {
 
 // ================= Zauber =================
 const SPELLS = [
-  { id: 'fire', name: 'Feuerball', lvl: 1, mp: 12, cd: 2200, desc: 'Schleudert einen Feuerball auf das nächste Ziel. Er explodiert und trifft alles in der Nähe mit 160 % deines Angriffs.' },
-  { id: 'whirl', name: 'Wirbelschlag', lvl: 3, mp: 16, cd: 6000, desc: 'Dein Ritter wirbelt herum und trifft alle Gegner im Umkreis mit 130 % deines Angriffs.' },
-  { id: 'heal', name: 'Heilung', lvl: 5, mp: 22, cd: 12000, desc: 'Heilt sofort 40 % deines Lebens und weitere 20 % über 5 Sekunden.' },
-  { id: 'frost', name: 'Frostnova', lvl: 8, mp: 28, cd: 15000, desc: 'Eine eisige Welle friert alle Gegner um dich für 3 Sekunden ein und trifft sie mit 90 % deines Angriffs.' },
+  { id: 'fire', o: 0, name: 'Feuerball', lvl: 1, mp: 12, cd: 2200, desc: 'Schleudert einen Feuerball auf das nächste Ziel. Er explodiert und trifft alles in der Nähe mit 160 % deines Angriffs.' },
+  { id: 'whirl', o: 1, name: 'Wirbelschlag', lvl: 3, mp: 16, cd: 6000, desc: 'Dein Ritter wirbelt herum und trifft alle Gegner im Umkreis mit 130 % deines Angriffs.' },
+  { id: 'heal', o: 2, name: 'Heilung', lvl: 5, mp: 22, cd: 12000, desc: 'Heilt sofort 40 % deines Lebens und weitere 20 % über 5 Sekunden.' },
+  { id: 'frost', o: 3, name: 'Frostnova', lvl: 8, mp: 28, cd: 15000, desc: 'Eine eisige Welle friert alle Gegner um dich für 3 Sekunden ein und trifft sie mit 90 % deines Angriffs.' },
 ];
 
 // ================= Spieler =================
@@ -440,8 +442,8 @@ function applySave(s) {
   if (Number.isFinite(s.gold) && s.gold >= 0) me.gold = Math.floor(s.gold);
   if (Number.isInteger(s.potions)) me.potions = clamp(s.potions, 0, 99);
   if (Number.isInteger(s.kills)) me.kills = Math.max(0, s.kills);
-  if (Number.isInteger(s.zones)) me.zones = s.zones & 63;
-  if (Number.isInteger(s.dclear)) me.dclear = s.dclear & 7;
+  if (Number.isInteger(s.zones)) me.zones = s.zones & 0x1ff;
+  if (Number.isInteger(s.dclear)) me.dclear = s.dclear & 0x7ff;
   if (Number.isInteger(s.towns)) me.towns = s.towns & 255;
   if (typeof s.guild === 'string' && s.guild.length <= 20) me.guild = s.guild;
   if (Number.isInteger(s.wb)) me.wb = Math.max(0, s.wb);
@@ -454,7 +456,7 @@ function applySave(s) {
   if (typeof s.rod === 'boolean') me.rod = s.rod;
   const cnt = o => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (/^[a-z0-9]{1,16}$/.test(k) && Number.isInteger(v) && v > 0) r[k] = Math.min(999, v); return r; };
   me.furn = cnt(s.furn); me.fish = cnt(s.fish);
-  if (s.home && typeof s.home === 'object' && (s.home.town === 0 || s.home.town === 1)) {
+  if (s.home && typeof s.home === 'object' && Number.isInteger(s.home.town) && s.home.town >= 0 && s.home.town < 8) {
     const items = Array.isArray(s.home.items) ? s.home.items.filter(a => Array.isArray(a) && typeof a[0] === 'string' && /^[a-z0-9]{1,16}$/.test(a[0]) && Number.isInteger(a[1]) && Number.isInteger(a[2]) && a[1] >= 0 && a[1] < 10 && a[2] >= 0 && a[2] < 6).slice(0, 60) : [];
     const store = Array.isArray(s.home.store) ? s.home.store.filter(validItem).slice(0, 48) : [];
     me.home = { town: s.home.town, items, store };
@@ -488,7 +490,7 @@ const local = {
 applySave(local.get('save'));
 recalc(); me.hp = ST.maxHp; me.mp = ST.maxMp;
 const buffOn = () => performance.now() < me.buffUntil;
-const atkNow = () => Math.round(ST.atk * (buffOn() ? 1.25 : 1));
+const atkNow = () => Math.round(ST.atk * (buffOn() ? 1.25 : 1) * (window.atkMul ? window.atkMul() : 1));
 
 // ================= Ton und Musik =================
 let actx = null, muted = !!local.get('mute'), musicOff = !!local.get('musicoff'), audioReady = false;
