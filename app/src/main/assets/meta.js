@@ -82,9 +82,9 @@ const TUT = [
   { sel: '.act.s0', text: 'Zauber kosten Mana (blauer Balken). Weitere Zauber schaltest du mit höheren Stufen frei.' },
   { sel: '#bPotion', text: 'Der Heiltrank rettet dich in Not. Daneben: Ausweichen, um Angriffen zu entgehen.' },
   { sel: '#tracker', text: 'Dein Auftrag. Neue Aufträge gibt dir Hauptmann Brann auf dem Dorfplatz.' },
-  { sel: '.iconrow', text: 'Chat, Tasche und Menü. Im Menü findest du Talente, Zauber, Karte, Rangliste und Einstellungen.' },
+  { sel: '.iconrow', text: 'Chat, Tasche, Kreaturen und Menü. Im Menü findest du Talente, Zauber, Karte, Rangliste und Einstellungen.' },
   { sel: '.mini', text: 'Die Karte. Mit dem Greifenmeister fliegst du später zwischen den Städten hin und her.' },
-  { sel: '#hudWB', text: 'Alle 15 Minuten erscheint der Sturmtitan. Kämpf zusammen mit den anderen Abenteurern gegen ihn!' },
+  { sel: null, text: 'Alle 15 Minuten erscheint der Sturmtitan. Kämpf zusammen mit den anderen Abenteurern gegen ihn!' },
   { sel: null, text: 'Mit zwei Fingern zoomst du. Viel Spaß, Ritter!' },
 ];
 let tutStep = -1;

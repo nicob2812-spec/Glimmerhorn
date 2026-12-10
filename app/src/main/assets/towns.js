@@ -219,7 +219,8 @@ const wbHud = document.createElement('span'); wbHud.id = 'hudWB'; document.query
 function wbHudTick() {
   const into = Date.now() % WB_PERIOD;
   if (wbAlive()) { const m = M.get(WB_SP); wbHud.textContent = `⚡ Sturmtitan ${Math.ceil(m.hp / m.max * 100)} %`; wbHud.className = 'wb on'; }
-  else { const left = WB_PERIOD - into, mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60; wbHud.textContent = `Titan in ${mm}:${String(ss).padStart(2, '0')}`; wbHud.className = 'wb'; }
+  else { const left = WB_PERIOD - into, mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60; wbHud.textContent = `Titan in ${mm}:${String(ss).padStart(2, '0')}`; wbHud.className = 'wb'; wbHud.hidden = left > 120000; return; }
+  wbHud.hidden = false;
 }
 
 // ---------- Takt ----------

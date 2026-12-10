@@ -16,7 +16,7 @@ updateHud = function (now) {
   if (scene === 'world') {
     const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR;
     const sym = DI.label === 'Nacht' ? '☾' : DI.label === 'Tag' ? '☀' : '◐';
-    setText('hudTime', `${sym} ${gameClock()} ${DI.label}${rain ? ', Regen' : ''}`);
+    setText('hudTime', `${sym} ${gameClock()}${rain ? ' · Regen' : ''}`);
   }
   if (DI.label !== lastDayLabel) {
     if (lastDayLabel !== null && scene === 'world') {

@@ -1,0 +1,137 @@
+/* ================= HUD 2 (v1.0.17): aufgeräumtes Overlay =================
+   Ziel: so wenig wie möglich über der Spielwelt. Kleine Heldenplakette, eine Auftragszeile,
+   schlanke Knopfleiste, kleinere Karte, Kampfknöpfe in zwei sauberen Bögen.
+   Wird nach mon.css geladen; hud2.js sortiert ein paar Elemente um. */
+
+/* ---------- Oben links: Held ---------- */
+.hud { gap: 4px; left: calc(8px + var(--sl)); top: calc(6px + var(--st)); }
+.hero { gap: 8px; }
+.portrait-wrap { filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.portrait { width: 42px; height: 42px; padding: 2px; box-shadow: 0 0 0 1.5px #2a1a08; }
+.lvl { right: -6px; bottom: -4px; min-width: 20px; height: 16px; padding: 0 4px; font-size: .66rem; border-radius: 6px; box-shadow: 0 0 0 1.5px #e8c060, 0 1px 3px rgba(0,0,0,.6); }
+.bars { width: clamp(118px, 18vw, 150px); gap: 3px; }
+.nmrow { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.nm { font-size: .7rem; flex: 1 1 auto; min-width: 0; }
+.goldtag { flex: none; font-size: .7rem; color: #ffd86a; white-space: nowrap; text-shadow: 0 1px 0 #000, 0 0 4px rgba(0,0,0,.9); }
+.goldtag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; vertical-align: 0; background: radial-gradient(circle at 35% 30%, #fff4b0, #e2b33c 55%, #8a5f1c); }
+.goldtag b { font-weight: 500; }
+.bar { border-radius: 6px; box-shadow: 0 0 0 1px rgba(201,154,62,.85), 0 0 0 2px rgba(20,12,6,.8), inset 0 1px 3px rgba(0,0,0,.8); }
+.bar::after { display: none; }
+.bar i { border-radius: 6px 3px 3px 6px; }
+.bar.hp { height: 12px; } .bar.hp span { line-height: 12px; font-size: .62rem; }
+.bar.mp { height: 7px; } .bar.mp span { display: none; }
+.bar.xp { height: 3px; box-shadow: 0 0 0 1px rgba(20,12,6,.7); }
+.bar.xp i { box-shadow: none; }
+
+/* Zusatzzeile: nur was gerade wichtig ist (Weltboss kurz vorher, Essen, Event) */
+.info { gap: 4px; font-size: .64rem; max-width: 220px; }
+.info > span { padding: 0 6px; background: rgba(14,9,6,.55); border: 0; box-shadow: none; }
+.info > span:empty, .info > span[hidden] { display: none; }
+.info > span:first-child::before { content: none; }
+
+/* Auftrag: eine Zeile, Beschreibung klappt nur bei neuem Auftrag kurz auf */
+.tracker {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; max-width: 210px; padding: 2px 9px 2px 9px; font-size: .66rem; line-height: 1.3;
+  border-radius: 2px 9px 9px 2px; box-shadow: none;
+  background: linear-gradient(90deg, #e8c060 0 2px, transparent 2px), linear-gradient(90deg, rgba(14,9,6,.62), rgba(14,9,6,.18));
+}
+.tracker b { display: block; margin: 0; font-size: .7rem; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tracker .tn { font-family: var(--f-display); color: #fff; }
+.tracker .tx { display: none; flex-basis: 100%; color: #e6d8bf; }
+.tracker.open .tx { display: block; }
+.buff { font-size: .64rem; padding: 0 7px; box-shadow: none; }
+
+/* Meldungen und Chat: ohne Kästen, kurz, höchstens drei Zeilen */
+.feed { max-width: min(32%, 250px); font-size: .66rem; gap: 1px; }
+.feed div { background: none; border: 0; border-radius: 0; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 #000, 0 0 3px #000, 0 0 4px #000; }
+.feed .sys { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.game.lefty .feed { top: calc(96px + var(--st)); }
+
+/* ---------- Oben rechts: Knöpfe und Karte ---------- */
+.tr { right: calc(8px + var(--sr)); top: calc(6px + var(--st)); gap: 3px 6px; }
+.tr::before { content: none; }
+.mini { width: 96px; height: 72px; border-radius: 10px; box-shadow: 0 0 0 1.5px #c99a3e, 0 0 0 3px rgba(20,12,6,.85), 0 3px 8px rgba(0,0,0,.45); }
+.online { display: none !important; }
+.zoneline { grid-column: 2; grid-row: 2; justify-self: end; display: flex; gap: 6px; max-width: 150px; font-family: var(--f-display); font-size: .64rem; color: var(--gold-hi); white-space: nowrap; text-shadow: 0 1px 0 #000, 0 0 3px #000, 0 0 4px #000; pointer-events: none; }
+.zoneline #hudZone { overflow: hidden; text-overflow: ellipsis; }
+.zoneline #hudTime { flex: none; color: #fff; opacity: .85; }
+.iconrow { gap: 6px; }
+.ibtn {
+  width: 38px; height: 38px; border-radius: 12px; font-size: 0;
+  background: linear-gradient(rgba(58,40,28,.9), rgba(24,16,11,.9));
+  box-shadow: 0 0 0 1.5px #a87a2a, 0 0 0 2.5px rgba(20,12,6,.85), inset 0 1px 0 rgba(255,240,200,.16), 0 2px 5px rgba(0,0,0,.4);
+}
+.ibtn img { width: 22px; height: 22px; }
+.ibtn svg { width: 20px; height: 20px; display: block; }
+#bMon canvas { width: 26px !important; height: 26px !important; }
+#bMon .pal-hp { left: 7px; right: 7px; bottom: 3px; height: 3px; }
+.ibtn .dot { top: -2px; right: -2px; width: 9px; height: 9px; border-width: 1.5px; }
+
+/* ---------- Mitte: Gebietsname, Meldung ---------- */
+.banner { top: calc(48px + var(--st)); }
+.banner b { font-size: clamp(1.1rem, 3.2vw, 1.6rem); letter-spacing: .03em; }
+.banner span { font-size: .72rem; margin-top: 2px; padding: 1px 14px; }
+.toast { top: calc(98px + var(--st)); padding: 6px 16px; font-size: .8rem; border-radius: 10px; max-width: min(460px, 60%); box-shadow: 0 0 0 1px #c99a3e, 0 0 0 2px #2a1a08, 0 6px 14px rgba(0,0,0,.5); }
+.toast::before, .toast::after { content: none; }
+.rt-banner { top: calc(8px + var(--st, 0px)); font-size: .74rem; padding: 3px 14px; }
+#pzst { top: calc(var(--st, 0px) + 8px); font-size: 12px; }
+
+/* ---------- Unten: Steuerung ---------- */
+.joyhint { width: 112px; height: 112px; border-color: rgba(232,192,96,.12); background: none; }
+.actions { right: calc(6px + var(--sr)); bottom: calc(6px + var(--sb)); }
+.act {
+  left: auto !important; top: auto !important; opacity: .95;
+  box-shadow: 0 0 0 2px #b8862b, 0 0 0 3px rgba(20,12,6,.85), inset 0 -4px 8px rgba(0,0,0,.5), 0 3px 8px rgba(0,0,0,.4);
+}
+.act.locked { display: none; }
+.act.atk { width: 80px; height: 80px; right: 6px; bottom: 6px; box-shadow: 0 0 0 2.5px #f0cf78, 0 0 0 4px rgba(26,15,6,.9), inset 0 -6px 12px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.5); }
+.act.sk { width: 50px; height: 50px; }
+.act.small, .act.pskill, .act.crys { width: 40px; height: 40px; }
+.act.pskill canvas { width: 28px; height: 28px; }
+.act.pskill { box-shadow: 0 0 0 2px var(--elc, #e8c060), 0 0 0 3px rgba(20,12,6,.85), 0 3px 8px rgba(0,0,0,.4); }
+.act.crys .gem { width: 15px; height: 20px; margin-top: -6px; }
+.act.crys .pct { bottom: 2px; font-size: .56rem; }
+.act.crysw { width: 22px; height: 22px; font-size: .62rem; }
+.act .cost, .act .cnt { font-size: .6rem; line-height: 13px; padding: 0 4px; }
+.act .cost { bottom: -5px; }
+.act.nomana { box-shadow: 0 0 0 2px #3f6fd0, 0 0 0 3px #0a1430, inset 0 -4px 8px rgba(0,0,0,.5), 0 3px 8px rgba(0,0,0,.4); }
+.act.ride { font-size: 0; color: transparent; }
+.act.ride::before { content: ""; width: 22px; height: 22px; background: no-repeat center/contain url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0cf78' stroke-width='3.2' stroke-linecap='round'><path d='M6 20V11a6 6 0 0 1 12 0v9'/><path d='M3.5 20h5M15.5 20h5' stroke-width='2.6'/></svg>"); }
+.act.ride.on { box-shadow: 0 0 0 2px #fff1c1, 0 0 0 3px rgba(20,12,6,.85), 0 0 12px rgba(255,220,120,.6); }
+.game.lefty .act.ride { transform: scaleX(-1); }
+.interact { bottom: calc(12px + var(--sb)); padding: 8px 20px; font-size: .9rem; border-radius: 20px; box-shadow: 0 0 0 1.5px #6a4210, 0 0 0 2.5px #1a0f06, inset 0 1px 0 rgba(255,255,255,.5), 0 4px 10px rgba(0,0,0,.5); }
+.interact::before, .interact::after { content: none; }
+.vignette { background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 62%, rgba(0,0,0,.26) 100%); }
+
+/* ---------- Menüs: schlankere Reiterleiste, mehr Platz für Inhalt ---------- */
+.panel-head { padding: 4px 8px; gap: 6px; }
+.tab { min-height: 36px; padding: 6px 11px; font-size: .86rem; }
+.close { width: 38px; height: 38px; font-size: 1rem; }
+.panel-body { padding: 10px 14px 20px; }
+#sheet .tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 22px; }
+.set-box small.muted { font-size: .72rem; }
+.rt-banner.ev { top: auto; bottom: calc(58px + var(--sb, 0px)); }
+
+/* ---------- Tasche im Querformat: Ausrüstung in zwei flachen Reihen, Tasche direkt sichtbar ---------- */
+@media (orientation: landscape) {
+  #sheet .stats { margin-bottom: 2px; }
+  #sheet .stat { padding: 2px 6px; display: flex; align-items: baseline; gap: 6px; }
+  #sheet .stat b { font-size: .86rem; }
+  #sheet .panel-body h3 { margin: 4px 0 2px; font-size: .9rem; }
+  #sheet .eq { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas: "h n c a g w" "s l f r1 r2 ."; gap: 4px; }
+  #sheet .eq .slot { min-height: 46px; padding: 2px; gap: 0; font-size: .56rem; border-radius: 8px; }
+  #sheet .eq .slot img { width: 28px; height: 28px; }
+  #sheet .bag { gap: 4px; }
+  #sheet .cols { gap: 10px; align-items: start; }
+  #sheet .cols > div:last-child { position: sticky; top: 0; }
+  #sheet .detail { padding: 8px 10px; font-size: .84rem; gap: 4px; }
+}
+
+/* Karte passt ganz auf den Bildschirm */
+.mapbox canvas { width: auto; height: min(calc(100vh - 112px), 62vw); max-width: 100%; margin: 0 auto; }
+.legend { justify-content: center; }
+
+/* Wenig Leben: roter Rand statt noch einer Anzeige */
+.game.lowhp .vignette { background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 50%, rgba(170,20,10,.42) 100%); animation: lowhp 1s ease-in-out infinite alternate; }
+@keyframes lowhp { from { opacity: .55; } to { opacity: 1; } }
+.game.gfxlow.lowhp .vignette { display: block; animation: none; }

@@ -95,7 +95,7 @@ function draw(now) {
       if (me.riding) { if (me.dir === 1) me.hface = 1; else if (me.dir === 3) me.hface = -1; (window.drawMyHorse || drawHorse)(X, Y, z, me.hface || 1, me.moving, now); }
       const KY = me.riding ? Y - 11 * z : Y;
       drawKnight(X, KY, z, { ...gearLook(), dir: me.dir, color: me.color, a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
-      heads.push({ X, Y: KY, label: window.myLabel ? window.myLabel() : `${me.nick}  ${ST.lvl}`, mine: true, id: 'me', z });
+      { const ml = window.myLabel ? window.myLabel() : ''; if (ml) heads.push({ X, Y: KY, label: ml, mine: true, id: 'me', z }); }
     }
   }
   if (target != null) { const m = findMon(target); if (m) { const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; ctx.strokeStyle = 'rgba(255,90,70,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, (BOSS(m.t) ? 26 : 12) * z, (BOSS(m.t) ? 8 : 4) * z, 0, 0, Math.PI * 2); ctx.stroke(); } }
@@ -119,11 +119,13 @@ function draw(now) {
   }
   drawLighting(now, cam, Math.min(.8, DI.dk + (rain ? .14 : 0)));
   for (const h of heads) {
-    ctx.font = `700 ${12 * h.z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center';
+    ctx.font = `700 ${10.5 * h.z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center';
     const tw = ctx.measureText(h.label).width, ty = h.Y - 62 * h.z;
-    if (!h.villager || Math.hypot(h.X - (me.x * s - cam.cx), h.Y - (me.y * s - cam.cy)) < 5 * s) {
+    // Namensschilder nur in der Nähe zeigen, sonst wird die Welt zugekleistert
+    const hd = Math.hypot(h.X - (me.x * s - cam.cx), h.Y - (me.y * s - cam.cy)) / s;
+    if (hd < (h.villager ? 4 : h.npc ? 6.5 : h.sign ? 8 : h.mine ? 99 : 9)) {
       ctx.fillStyle = h.sign ? 'rgba(80,40,120,.85)' : h.npc ? 'rgba(120,80,20,.85)' : h.villager ? 'rgba(60,60,60,.6)' : h.mine ? 'rgba(140,58,47,.9)' : 'rgba(16,20,18,.7)';
-      const px = h.X - tw / 2 - 6, py = ty - 11.5 * h.z, pw = tw + 12, ph = 16 * h.z;
+      const px = h.X - tw / 2 - 5, py = ty - 10.5 * h.z, pw = tw + 10, ph = 14 * h.z;
       ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 5); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.beginPath(); ctx.roundRect(px + 1, py + 1, pw - 2, ph * .45, [4, 4, 1, 1]); ctx.fill();
       ctx.strokeStyle = h.sign ? 'rgba(200,160,255,.75)' : h.npc ? 'rgba(255,214,120,.85)' : h.mine ? 'rgba(255,190,140,.8)' : h.villager ? 'rgba(255,255,255,.18)' : 'rgba(201,154,62,.55)'; ctx.lineWidth = 1;
@@ -279,7 +281,7 @@ function updateHud(now) {
   setText('hudGold', String(me.gold)); setText('potCnt', String(me.potions));
   setText('hudZone', zoneAt(me.x, me.y).title);
   setText('hudTime', DI.label + (raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR ? ', Regen' : ''));
-  const q = questDef(me.quest.i); if (hudCache.trk !== q.title + me.quest.n) { hudCache.trk = q.title + me.quest.n; const t = $('tracker'); t.innerHTML = ''; const b = document.createElement('b'); b.textContent = q.title; t.append(b, document.createTextNode(`${me.quest.n} / ${q.n} · ${q.text}`)); }
+  const q = questDef(me.quest.i); if (hudCache.trk !== q.title + me.quest.n) { hudCache.trk = q.title + me.quest.n; const t = $('tracker'); t.innerHTML = ''; const b = document.createElement('b'); b.textContent = q.title; const tn = document.createElement('span'); tn.className = 'tn'; tn.textContent = `${me.quest.n}/${q.n}`; const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = q.text; t.append(b, tn, tx); if (hudCache.trkT !== q.title) { hudCache.trkT = q.title; t.classList.add('open'); clearTimeout(t.__o); t.__o = setTimeout(() => t.classList.remove('open'), 7000); } }
   let bf = '';
   if (buffOn()) bf += `<span class="buff">Segen ${Math.ceil((me.buffUntil - now) / 1000)} s</span>`;
   if (now < me.hotUntil) bf += `<span class="buff heal">Heilung ${Math.ceil((me.hotUntil - now) / 1000)} s</span>`;
@@ -301,8 +303,8 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 const feedEl = $('feed');
 function feedLine(build) {
   const d = document.createElement('div'); build(d); feedEl.appendChild(d);
-  while (feedEl.children.length > 4) feedEl.firstChild.remove();
-  setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }, 7000);
+  while (feedEl.children.length > 3) feedEl.firstChild.remove();
+  setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }, 5500);
   chatLog.push(d.textContent); if (chatLog.length > 60) chatLog.shift(); if (sheet === 'chat') renderSheet();
 }
 const chatLog = [];

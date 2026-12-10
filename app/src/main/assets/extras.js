@@ -287,7 +287,7 @@ renderSheet = function () {
     const s = ST.set, box = el('div', 'set-box');
     if (s) box.append(el('b', null, `${s.name} (${s.n} Teile) · Stufe ${s.lvl}`), el('small', null, `+${Math.round(s.atk * 100)} % Angriff, +${Math.round(s.hp * 100)} % Leben${s.crit ? ', +3 % Krit' : ''}`));
     else box.append(el('small', 'muted', 'Set-Bonus: Trage mindestens 3 Teile derselben Stufe (ab Seltenheit Ungewöhnlich). 3, 6 und 9 Teile geben immer stärkere Boni.'));
-    body.prepend(box);
+    if (s) body.prepend(box); else body.append(box);
   }
   if (sheet === 'ach') renderTitles(body);
   return r;
@@ -303,7 +303,7 @@ const TITLES = [
   ['lv30', 'Veteran', () => ST.lvl >= 30], ['turm', 'Turmstürmer', () => me.mon && me.mon.towerBest >= 20],
 ];
 setInterval(() => { for (const [id, n, ok] of TITLES) if (!me.xtra.titles[id] && ok()) { me.xtra.titles[id] = 1; toast(`Neuer Titel freigeschaltet: „${n}“! Wähle ihn unter Erfolge.`); sfx.ach(); } }, 3000);
-window.myLabel = () => { const t = TITLES.find(x => x[0] === me.xtra.title); return `${t ? '«' + t[1] + '» ' : ''}${me.nick}  ${ST.lvl}`; };
+window.myLabel = () => { const t = TITLES.find(x => x[0] === me.xtra.title); return t ? '«' + t[1] + '»' : ''; };
 function renderTitles(body) {
   const box = el('div', 'title-box'); box.append(el('b', null, 'Titel'), el('small', 'muted', ' Erscheint über deinem Namen.'));
   const row = el('div', 'title-row');

@@ -368,7 +368,7 @@ setInterval(() => {
   const f = foodOn(), out = [];
   if (f) out.push(`🍲 ${Math.ceil((me.food.until - Date.now()) / 60000)}′`);
   if (me.rested > Date.now()) out.push(`☾ ${Math.ceil((me.rested - Date.now()) / 60000)}′`);
-  const ev = activeEvent(); if (ev) out.push(ev === 'winter' ? `❄ ${me.snow}` : `🎃 ${me.candy}`);
+  const ev = activeEvent(); if (ev && (ev === 'winter' ? me.snow : me.candy) > 0) out.push(ev === 'winter' ? `❄ ${me.snow}` : `🎃 ${me.candy}`);
   const t = out.join('  '); if (buffHud.textContent !== t) buffHud.textContent = t;
 }, 1000);
 

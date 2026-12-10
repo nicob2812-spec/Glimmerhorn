@@ -484,7 +484,7 @@ const _renderSheetI = renderSheet;
 renderSheet = function () {
   const r = _renderSheetI.apply(this, arguments);
   const body = $('sheet') && $('sheet').querySelector('.panel-body');
-  if (body && sheet === 'bag') { const b = el('button', 'btn small' + (me.isle.maps.length ? ' gold' : ''), `Schatzkarten (${me.isle.maps.length})`); b.addEventListener('click', () => { closeSheet(); openModal('tmaps'); }); body.prepend(b); }
+  if (body && sheet === 'bag' && me.isle.maps.length) { const b = el('button', 'btn small' + (me.isle.maps.length ? ' gold' : ''), `Schatzkarten (${me.isle.maps.length})`); b.addEventListener('click', () => { closeSheet(); openModal('tmaps'); }); body.append(b); }
   return r;
 };
 // Raid-Anzeige
