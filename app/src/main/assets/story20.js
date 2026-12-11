@@ -303,6 +303,55 @@ function legNext(id) {
   dirty();
 }
 
+// ---------- Bosse der vier neuen Länder und Sondergegner: Phasen und eigene Angriffsmuster ----------
+{
+  const SAY4 = { 12: ['Der Alte Hirsch stampft, Wurzeln brechen aus der Erde!', 'Das Geweih des Hirsches glüht golden!'], 13: ['Die Nebelmutter ruft ihre Irrlichter!', 'Der Nebel wird undurchdringlich!'], 14: ['Anhur hebt sein Zepter zur Sonne!', 'Die Sonne selbst gehorcht dem König!'], 15: ['Ignar reißt die Erde auf!', 'Der Weltenbrand ist entfesselt!'],
+    16: ['Ysera lässt die Gruft erzittern!', 'Yseras Wurzeln greifen nach allem, was lebt!'], 17: ['Abt Mortan läutet die versunkene Glocke!', 'Die Toten der Abtei erheben sich!'], 18: ['Sethos erweckt die Grabwächter!', 'Der Fluch des Sonnenkönigs trifft dich!'], 19: ['Vulkar schlägt auf den Amboss, Funken regnen!', 'Vulkar taucht seinen Hammer in die Glut!'],
+    21: ['Der Schnitter holt weit aus!', 'Die Sense singt!'], 22: ['Der Namenlose flüstert deinen Namen.', 'Der Namenlose hat kein Gesicht mehr.'], 24: ['Krag: „Jetzt wird es ernst!“', 'Krag wirft seinen Schild weg!'], 25: ['Der Baumgeist schlägt Wurzeln!', 'Der Wald selbst greift dich an!'] };
+  const ADDS4 = { 16: T4 + 1, 17: T4 + 3, 18: T4 + 6, 19: T4 + 9 };
+  const _simOneB4 = simOne;
+  simOne = function (m, players, dt, now) {
+    const k = m.t - T4;
+    if (SAY4[k] && m.target && !m.dead && !(m.frozenUntil && now < m.frozenUntil)) {
+      const tgt = players.find(p => p.peer === m.target), def = MT[m.t];
+      if (tgt) {
+        const pct = m.hp / m.max; m.ph = m.ph || 0; const D2 = Math.round(def.dmg * (m.pw || 1) * 1.25), T = (x, y, r, ms) => addTele(x, y, r, ms, D2, m.t, true);
+        const ring = (cx, cy, R2, n, ms, r = 1.05) => { for (let q = 0; q < n; q++) { const a = q / n * 6.28; T(cx + Math.cos(a) * R2, cy + Math.sin(a) * R2 * .8, r, ms); } };
+        if ((m.ph === 0 && pct < .66) || (m.ph === 1 && pct < .33)) {
+          m.ph++; if (tgt.peer === myPeer) toast(SAY4[k][m.ph - 1]); (sfx.roar || sfx.hurt)(); shake(7, 350);
+          if (scene === 'dungeon' && ADDS4[k] && typeof summon === 'function') try { summon(m, ADDS4[k], m.ph + 1); } catch (e) {}
+          ring(m.x, m.y, 3.2, 10, 1300, 1.1);
+        }
+        if (now > (m.sk4 || 0)) {
+          if (!m.sk4) m.sk4 = now + 3500;
+          else {
+            const fast = m.ph >= 2 ? .65 : m.ph === 1 ? .82 : 1; m.sk4 = now + rnd(5200, 6800) * fast;
+            const dx = tgt.x - m.x, dy = tgt.y - m.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+            const line = (n, st, ms0) => { for (let q = 1; q <= n; q++) T(m.x + ux * q * st, m.y + uy * q * st, 1.25, ms0 + q * 110); };
+            const scatter = (n, sx, sy, r, ms, step = 0) => { for (let q = 0; q < n; q++) T(tgt.x + rnd(-sx, sx), tgt.y + rnd(-sy, sy), r, ms + q * step); };
+            if (k === 12) { line(7, 1.5, 700); if (m.ph) ring(tgt.x, tgt.y, 2.4, 8, 1500); }
+            else if (k === 13) { scatter(9 + m.ph * 3, 4.2, 3.2, 1.0, 1100, 80); if (m.ph >= 2) ring(m.x, m.y, 2.4, 9, 1700); }
+            else if (k === 14) { for (const [R2, ms] of [[2.2, 1000], [4.2, 1600], [6.2, 2200]].slice(0, 2 + (m.ph ? 1 : 0))) ring(m.x, m.y, R2, Math.round(R2 * 4.5), ms); if (m.ph >= 2) line(6, 1.5, 2400); }
+            else if (k === 15) { scatter(8 + m.ph * 4, 4.5, 3.4, 1.3, 1200, 100); line(6, 1.6, 900); }
+            else if (k === 16) { for (let q = 0; q < 3 + m.ph; q++) T(tgt.x + rnd(-1.2, 1.2), tgt.y + rnd(-1, 1), 1.35, 800 + q * 420); }
+            else if (k === 17) { for (let q = -4; q <= 4; q++) { if (!q) continue; T(m.x + q * 1.4, m.y, 1.0, 1100); T(m.x, m.y + q * 1.2, 1.0, 1100); } if (m.ph) scatter(4, 3, 2.4, 1.2, 1700); }
+            else if (k === 18) { line(7, 1.4, 800); ring(tgt.x, tgt.y, 2.6, 7 + m.ph * 2, 1600); }
+            else if (k === 19) { ring(m.x, m.y, 2.4, 10, 1000); if (m.ph) ring(m.x, m.y, 4.6, 16, 1700); scatter(3 + m.ph, 2.5, 2, 1.2, 1300, 200); }
+            else if (k === 21) { for (let q = -3; q <= 3; q++) T(tgt.x - uy * q * 1.3, tgt.y + ux * q * 1.3, 1.15, 900 + Math.abs(q) * 90); if (m.ph) line(5, 1.5, 1500); }
+            else if (k === 22) { ring(tgt.x, tgt.y, 2.8, 9, 1300); T(tgt.x, tgt.y, 1.3, 2000); if (m.ph) scatter(5, 4, 3, 1.1, 1600, 120); }
+            else if (k === 24) { ring(m.x, m.y, 2.6, 10, 1000); for (let q = 0; q < 2 + m.ph; q++) T(tgt.x + rnd(-1, 1), tgt.y + rnd(-.8, .8), 1.3, 1500 + q * 400); }
+            else if (k === 25) { for (let q = 0; q < 4 + m.ph; q++) T(tgt.x + rnd(-1.8, 1.8), tgt.y + rnd(-1.4, 1.4), 1.25, 900 + q * 350); }
+          }
+        }
+      }
+    }
+    return _simOneB4.apply(this, arguments);
+  };
+}
+// Rudelführer wirkt auch auf Kreaturen
+{ const _msm = window.monStatMod; window.monStatMod = (c, r) => { const o = _msm ? _msm(c, r) : r; if (window.mercBoost && window.mercBoost() > 1) o.atk = Math.round(o.atk * 1.4); return o; }; }
+// Obergrenzen, damit sich Boni nicht ins Absurde stapeln
+V20.recalc.push(() => { X20.ls = Math.min(X20.ls, 8); X20.thorn = Math.min(X20.thorn, 100); X20.xp = Math.min(X20.xp, 60); X20.gold = Math.min(X20.gold, 80); X20.mf = Math.min(X20.mf, 80); X20.dmg = Math.min(X20.dmg, 60); });
 // ---------- Einmaliges Neuigkeiten-Fenster ----------
 setTimeout(() => {
   try {

@@ -3,9 +3,9 @@
 // ---------- Zufallsboni ----------
 const AFX = {
   atk: { n: 'Angriff', pre: 'Scharfe', v: t => 2 + t * 2, st: 1 }, def: { n: 'Rüstung', pre: 'Standhafte', v: t => 2 + t * 1.6, st: 1 }, hp: { n: 'Leben', pre: 'Zähe', v: t => 12 + t * 12, st: 1 },
-  mp: { n: 'Mana', pre: 'Weise', v: t => 8 + t * 6, st: 1 }, spell: { n: 'Zauberschaden', pre: 'Arkane', v: t => 4 + t * 2, st: 1, suf: ' %' }, crit: { n: 'Krit-Chance', pre: 'Tödliche', v: t => 2 + t * .5, st: 1, suf: ' %' },
-  spd: { n: 'Tempo', pre: 'Flinke', v: t => 2 + t * .4, st: 1, suf: ' %' }, ls: { n: 'Lebensraub', pre: 'Blutige', v: t => 1.5 + t * .4, suf: ' %' }, gold: { n: 'Goldfund', pre: 'Goldene', v: t => 6 + t * 2, suf: ' %' },
-  xp: { n: 'Erfahrung', pre: 'Gelehrte', v: t => 4 + t, suf: ' %' }, thorn: { n: 'Dornen', pre: 'Dornige', v: t => 12 + t * 5, suf: ' %' }, mf: { n: 'Fundglück', pre: 'Glückliche', v: t => 5 + t * 2, suf: ' %' }, dmg: { n: 'Schaden', pre: 'Wütende', v: t => 2 + t * .6, suf: ' %' },
+  mp: { n: 'Mana', pre: 'Weise', v: t => 8 + t * 6, st: 1 }, spell: { n: 'Zauberschaden', pre: 'Arkane', v: t => 2 + t, st: 1, suf: ' %' }, crit: { n: 'Krit-Chance', pre: 'Tödliche', v: t => 2 + t * .5, st: 1, suf: ' %' },
+  spd: { n: 'Tempo', pre: 'Flinke', v: t => 2 + t * .4, st: 1, suf: ' %' }, ls: { n: 'Lebensraub', pre: 'Blutige', v: t => .5 + t * .15, suf: ' %' }, gold: { n: 'Goldfund', pre: 'Goldene', v: t => 6 + t * 2, suf: ' %' },
+  xp: { n: 'Erfahrung', pre: 'Gelehrte', v: t => 2 + t * .5, suf: ' %' }, thorn: { n: 'Dornen', pre: 'Dornige', v: t => 6 + t * 2, suf: ' %' }, mf: { n: 'Fundglück', pre: 'Glückliche', v: t => 5 + t * 2, suf: ' %' }, dmg: { n: 'Schaden', pre: 'Wütende', v: t => 1 + t * .3, suf: ' %' },
 };
 const AFX_KEYS = Object.keys(AFX);
 function rollAffixes(it) {
@@ -19,25 +19,34 @@ const _rollItem20 = rollItem;
 rollItem = function (tier, bonus) { const it = _rollItem20.call(this, tier, (bonus || 0) + X20.mf / 400); return rollAffixes(it); };
 // ---------- Runen ----------
 const RUNES = {
-  rub: { n: 'Rubinrune', col: '#ff5a5a', k: 'atk', v: [6, 14, 28], d: 'Angriff' }, sma: { n: 'Smaragdrune', col: '#5ad87a', k: 'hp', v: [40, 100, 220], d: 'Leben' }, sap: { n: 'Saphirrune', col: '#5aa8ff', k: 'mp', v: [25, 60, 130], d: 'Mana' },
-  top: { n: 'Topasrune', col: '#ffd23a', k: 'crit', v: [2, 4, 7], d: 'Krit-Chance %' }, ame: { n: 'Amethystrune', col: '#c58af5', k: 'spell', v: [6, 12, 22], d: 'Zauberschaden %' }, ony: { n: 'Onyxrune', col: '#8a8f96', k: 'def', v: [6, 14, 28], d: 'Rüstung' },
-  blu: { n: 'Blutrune', col: '#c0304a', k: 'ls', v: [1.5, 3, 5], d: 'Lebensraub %' }, win: { n: 'Windrune', col: '#bfe8ff', k: 'spd', v: [2, 4, 6], d: 'Tempo %' },
+  rub: { n: 'Rubinrune', col: '#ff5a5a', k: 'atk', v: [4, 9, 16], d: 'Angriff' }, sma: { n: 'Smaragdrune', col: '#5ad87a', k: 'hp', v: [20, 45, 90], d: 'Leben' }, sap: { n: 'Saphirrune', col: '#5aa8ff', k: 'mp', v: [20, 45, 90], d: 'Mana' },
+  top: { n: 'Topasrune', col: '#ffd23a', k: 'crit', v: [1, 2, 3], d: 'Krit-Chance %' }, ame: { n: 'Amethystrune', col: '#c58af5', k: 'spell', v: [3, 6, 10], d: 'Zauberschaden %' }, ony: { n: 'Onyxrune', col: '#8a8f96', k: 'def', v: [4, 9, 16], d: 'Rüstung' },
+  blu: { n: 'Blutrune', col: '#c0304a', k: 'ls', v: [.5, 1, 1.5], d: 'Lebensraub %' }, win: { n: 'Windrune', col: '#bfe8ff', k: 'spd', v: [1, 2, 3], d: 'Tempo %' },
 };
 const RUNE_IDS = Object.keys(RUNES), RUNE_LV = ['Kleine', 'Große', 'Meisterliche'];
 const runeName = id => `${RUNE_LV[+id.slice(3) - 1]} ${RUNES[id.slice(0, 3)].n}`;
 const runeTxt = id => { const r = RUNES[id.slice(0, 3)]; return `+${r.v[+id.slice(3) - 1]} ${r.d}`; };
 function addRune(id, x, y) { me.v20.runes[id] = (me.v20.runes[id] || 0) + 1; if (x != null) floatText(x, y - 1.6, runeName(id), RUNES[id.slice(0, 3)].col, true); addSys(`Rune gefunden: ${runeName(id)} (${runeTxt(id)}). Einsetzen in der Tasche bei einem Teil mit Sockel.`); }
 function randRune(lvBias = 0) { const r = Math.random() + lvBias; return pick(RUNE_IDS) + (r > 1.05 ? 3 : r > .78 ? 2 : 1); }
+// Von jeder Runenart wirken nur die drei stärksten, die du trägst
+const RUNE_MAX = 3; let RUNE_ACT = new Map();
+function runeActive() {
+  const m = new Map(), by = {};
+  for (const k of EQ_SLOTS) { const it = me.eq[k]; if (!it || !it.ru || !it.ru.length) continue; m.set(it, it.ru.map(() => false)); it.ru.forEach((id, j) => { (by[id.slice(0, 3)] = by[id.slice(0, 3)] || []).push([+id.slice(3), it, j]); }); }
+  for (const a of Object.values(by)) { a.sort((x, y) => y[0] - x[0]); a.slice(0, RUNE_MAX).forEach(([, it, j]) => { m.get(it)[j] = true; }); }
+  RUNE_ACT = m;
+}
+{ const _rc = recalc; recalc = function () { try { runeActive(); } catch (e) {} return _rc.apply(this, arguments); }; }
 const _itemStats20 = itemStats;
 itemStats = function (it) {
   const s = _itemStats20.apply(this, arguments);
   if (it.af) for (const [k, v] of it.af) if (AFX[k] && AFX[k].st) s[k] = Math.round(((s[k] || 0) + v) * 10) / 10;
-  if (it.ru) for (const id of it.ru) { const r = RUNES[id.slice(0, 3)]; if (r && r.k !== 'ls') s[r.k] = (s[r.k] || 0) + r.v[+id.slice(3) - 1]; }
+  if (it.ru) { const act = RUNE_ACT.get(it); it.ru.forEach((id, j) => { const r = RUNES[id.slice(0, 3)]; if (r && r.k !== 'ls' && (!act || act[j])) s[r.k] = (s[r.k] || 0) + r.v[+id.slice(3) - 1]; }); }
   for (const k of ['atk', 'def', 'hp', 'mp']) if (s[k]) s[k] = Math.round(s[k]);
   return s;
 };
 V20.recalc.push(() => {
-  for (const k of EQ_SLOTS) { const it = me.eq[k]; if (!it) continue; if (it.af) for (const [a, v] of it.af) if (AFX[a] && !AFX[a].st) X20[a] += v; if (it.ru) for (const id of it.ru) if (id.slice(0, 3) === 'blu') X20.ls += RUNES.blu.v[+id.slice(3) - 1]; }
+  for (const k of EQ_SLOTS) { const it = me.eq[k]; if (!it) continue; if (it.af) for (const [a, v] of it.af) if (AFX[a] && !AFX[a].st) X20[a] += v; if (it.ru) { const act = RUNE_ACT.get(it); it.ru.forEach((id, j) => { if (id.slice(0, 3) === 'blu' && (!act || act[j])) X20.ls += RUNES.blu.v[+id.slice(3) - 1]; }); } }
 });
 window.itemNameX = (it, base) => (it.af && it.af.length && !it.u) ? `${AFX[it.af[0][0]] ? AFX[it.af[0][0]].pre + (/(klinge|axt|rüstung|kette|kappe|krone|robe|hose|platte)$/i.test(base.split(' +')[0]) ? ' ' : 'r ') : ''}${base}`.replace(/^(\S+)r (.*(schild|helm|ring|umhang|stiefel|mantel|hammer|stab|bogen|dolch|speer|panzer|harnisch|handschuhe|schuhe|gürtel).*)$/i, '$1r $2') : base;
 // einfacher: Namenszusatz hinten, das passt grammatisch immer
@@ -52,7 +61,7 @@ window.detailX = function (det, it, sl) {
   if (it.so) {
     const d = el('div', 'socks'); it.ru = it.ru || [];
     for (let k = 0; k < it.so; k++) {
-      const id = it.ru[k], b = el('button', 'sock' + (id ? ' full' : ''), id ? runeTxt(id) : 'Leerer Sockel'); if (id) b.style.borderColor = b.style.color = RUNES[id.slice(0, 3)].col;
+      const act = RUNE_ACT.get(it), off = id0 => id0 && act && !act[k]; const id = it.ru[k], b = el('button', 'sock' + (id ? ' full' : ''), id ? runeTxt(id) + (off(id) ? ' (ruht)' : '') : 'Leerer Sockel'); if (off(id)) b.style.opacity = '.55'; if (id) b.style.borderColor = b.style.color = RUNES[id.slice(0, 3)].col;
       b.addEventListener('click', () => { lookMode = { k: 'rune', slot: k }; renderSheet(); }); d.append(b);
     }
     det.append(d);
@@ -62,7 +71,7 @@ window.detailX = function (det, it, sl) {
   row.append(btn20('Aussehen', () => { lookMode = lookMode && lookMode.k === 'look' ? null : { k: 'look' }; renderSheet(); }));
   det.append(row);
   if (lookMode && lookMode.k === 'rune' && it.so) {
-    const box = el('div', 'pick20'); const have = Object.entries(me.v20.runes).filter(([, n]) => n > 0);
+    const box = el('div', 'pick20'); const have = Object.entries(me.v20.runes).filter(([, n]) => n > 0); box.append(el('p', 'muted', 'Von jeder Runenart wirken nur die drei stärksten, die du gerade trägst. Mischen lohnt sich.'));
     if (it.ru[lookMode.slot]) box.append(btn20('Rune herausnehmen · 100 Gold', () => { if (me.gold < 100) return; me.gold -= 100; const id = it.ru[lookMode.slot]; me.v20.runes[id] = (me.v20.runes[id] || 0) + 1; it.ru.splice(lookMode.slot, 1); lookMode = null; recalc(); dirty(); renderSheet(); }));
     if (!have.length) box.append(el('p', 'muted', 'Du hast keine Runen. Elite-Gegner, Bosse, die Arena und gefällte Bäume oder zerschlagene Felsen geben welche.'));
     for (const [id, n] of have) { const b = btn20(`${runeName(id)} ×${n} · ${runeTxt(id)}`, () => { const old = it.ru[lookMode.slot]; if (old) me.v20.runes[old] = (me.v20.runes[old] || 0) + 1; it.ru[lookMode.slot] = id; me.v20.runes[id]--; lookMode = null; const r = me.hp / ST.maxHp; recalc(); me.hp = Math.max(1, Math.round(r * ST.maxHp)); sfx.coin(); dirty(); renderSheet(); }); b.style.color = RUNES[id.slice(0, 3)].col; box.append(b);
@@ -102,14 +111,14 @@ const _newMonster20 = newMonster;
 newMonster = function () { const m = _newMonster20.apply(this, arguments); try { eliteMods(m); } catch (e) {} return m; };
 try { for (const m of M.values()) eliteMods(m); } catch (e) {}
 const _simOne20 = simOne;
-simOne = function (m) { const l0 = m.lunge, r = _simOne20.apply(this, arguments); if (m.lunge !== l0 && m.em && m.em.includes('vamp') && !m.dead && m.hp < m.max) { m.hp = Math.min(m.max, m.hp + m.max * .05); m.hpPct = m.hp / m.max * 100; floatText(m.x, m.y - 1.6, '+Blut', '#ff5a7a'); } return r; };
+simOne = function (m) { const l0 = m.lunge, r = _simOne20.apply(this, arguments); if (m.lunge !== l0 && m.em && m.em.includes('vamp') && !m.dead && m.hp < m.max) { m.hp = Math.min(m.max, m.hp + m.max * .025); m.hpPct = m.hp / m.max * 100; floatText(m.x, m.y - 1.6, '+Blut', '#ff5a7a'); } return r; };
 V20.kill.push((msg, m, mine) => {
   if (!mine) return;
   const t = msg.t, K = me.v20.kills; K[t] = (K[t] || 0) + 1;
   const n = K[t]; if (n === 10 || n === 50 || n === 200) { const st = n === 10 ? 1 : n === 50 ? 2 : 3; toast(`Sammelbuch: ${MT[t].name} ${'★'.repeat(st)}`); me.gold += 40 * st * (MT[t].lv || 5); codexCheck(); }
   if (msg.e) {
     const mk = 1 + (m && m.em ? m.em.length : 0); me.v20.marks += mk; floatText(msg.x, msg.y - 2, `+${mk} Elitemarke${mk > 1 ? 'n' : ''}`, '#ffd23a');
-    if (Math.random() < .22 + X20.mf / 300) addRune(randRune(ST.lvl / 200), msg.x, msg.y);
+    if (Math.random() < .15 + X20.mf / 400) addRune(randRune(ST.lvl / 200), msg.x, msg.y);
     if (m && m.em && m.em.includes('explo')) addTele(msg.x, msg.y, 2.3, 900, Math.round(MT[t].dmg * (m.pw || 1) * 1.6), t, true);
   } else if (BOSS(t)) { me.v20.marks += 3; if (Math.random() < .6) addRune(randRune(.15), msg.x, msg.y); }
 });
