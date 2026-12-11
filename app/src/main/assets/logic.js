@@ -120,7 +120,7 @@ function simOne(m, players, dt, now, aggroMul, onAttack) {
         else if (tgt.peer === myPeer) floatText(m.x, m.y - 1.2, 'Daneben', '#cfe8ff');
       }
     }
-    else if (d > def.reach) moveM(m, tgt.x, tgt.y, def.spd * (m.elite ? 1.1 : 1), dt);
+    else if (d > def.reach) moveM(m, tgt.x, tgt.y, def.spd * (m.elite ? 1.1 : 1) * (m.spdM || 1), dt);
     else if (now >= m.cd) {
       if (def.ranged) { m.cd = now + def.cd; m.lunge = now; onAttack(tgt, Math.round(def.dmg * (m.pw || 1) * (m.elite ? 1.5 : 1) * rnd(.85, 1.15)), m); }
       else { m.wind = now + windMs(m); m.windAt = now; }
@@ -745,7 +745,7 @@ function lifeTick(dt, now) {
     for (let i = critters.length - 1; i >= 0; i--) { const c = critters[i]; c.x += c.vx * dt; c.y += c.vy * dt; if (now > c.until) { c.vx = rnd(-2.5, 2.5); c.vy = rnd(-1.2, 1.2); c.until = now + rnd(600, 1500); } c.face = c.vx > 0 ? 1 : -1; if (Math.hypot(c.x - me.x, c.y - me.y) > 18) critters.splice(i, 1); }
     return;
   }
-  const b = curBiome, night = DI.night, rain = raining() && b !== BI.DESERT && b !== BI.LAIR;
+  const b = curBiome, night = DI.night, rain = raining() && b !== BI.DESERT && b !== BI.LAIR && b !== BI.VULKAN && b !== BI.DUNES;
   if (b === BI.FOREST && chance(5)) spawnPart('leaf', rx(), vy0 + Math.random() * vhT * .6, { vx: rnd(.3, .9), vy: rnd(.5, 1), life: 6, col: pick(['#d9822b', '#c9a03a', '#5f9a40', '#a8562a']) });
   if ((b === BI.MEADOW || curZoneKey === 'village') && !night && !rain && chance(.8)) spawnPart('butterfly', rx(), ry(), { life: 10, col: pick(['#f3d34a', '#f07aa0', '#ffffff', '#7ab8f0', '#f39c12']) });
   if (b === BI.MEADOW && !night && chance(2)) spawnPart('pollen', rx(), ry(), { vx: rnd(-.2, .2), vy: -rnd(.1, .3), life: 5 });

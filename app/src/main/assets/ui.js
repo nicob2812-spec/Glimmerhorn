@@ -66,9 +66,10 @@ function draw(now) {
   const heads = [];
   for (const it of list) {
     if (it.k === 'o') {
-      const X = Math.floor(it.x * s - cam.cx), Y = Math.floor(it.ty * s - cam.cy);
+      let X = Math.floor(it.x * s - cam.cx), Y = Math.floor(it.ty * s - cam.cy);
       if (DYN.has(it.o)) { drawDyn(it.o, X, Y, s, z, now, it.x, it.ty); continue; }
-      const sp = OBJ[it.o]; if (!sp) continue;
+      let sp = OBJ[it.o]; if (!sp) continue;
+      if (world && window.objVar) { const v = objVar(it.o, it.x, it.ty); if (v) { sp = v; X += Math.round(G3.jx * z); Y += Math.round(G3.jy * z); } }
       if (SWAY.has(it.o)) {
         const sh = Math.sin(t0 * 1.3 + it.x * .7 + it.ty * .3) * (raining() ? .06 : .03), bx = X + sp.ox * z + sp.c.width * z / 2, by = Y + sp.oy * z + sp.c.height * z;
         ctx.save(); ctx.translate(bx, by); ctx.transform(1, 0, sh, 1, 0, 0); ctx.drawImage(sp.c, -sp.c.width * z / 2, -sp.c.height * z, sp.c.width * z, sp.c.height * z); ctx.restore();
@@ -94,7 +95,7 @@ function draw(now) {
       if (buffOn()) { ctx.save(); ctx.globalAlpha = .25 + .1 * Math.sin(now / 150); ell(ctx, X, Y - 2 * z, 14 * z, 5 * z, '#78e6ff'); ctx.restore(); }
       if (me.riding) { if (me.dir === 1) me.hface = 1; else if (me.dir === 3) me.hface = -1; (window.drawMyHorse || drawHorse)(X, Y, z, me.hface || 1, me.moving, now); }
       const KY = me.riding ? Y - 11 * z : Y;
-      drawKnight(X, KY, z, { ...gearLook(), dir: me.dir, color: me.color, a: me.eq.a ? me.eq.a.t : 0, w: me.eq.w ? me.eq.w.t : 0, s: me.eq.s ? me.eq.s.t : 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
+      drawKnight(X, KY, z, { ...gearLook(), dir: me.dir, color: me.color, a: lookT(me.eq.a) || 0, w: lookT(me.eq.w) || 0, s: lookT(me.eq.s) || 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
       { const ml = window.myLabel ? window.myLabel() : ''; if (ml) heads.push({ X, Y: KY, label: ml, mine: true, id: 'me', z }); }
     }
   }
@@ -109,7 +110,7 @@ function draw(now) {
   drawEffects(now, cam);
   drawParticles(now, cam);
   for (const bd of birds) { const X = bd.x * s - cam.cx, Y = bd.y * s - cam.cy, wing = Math.sin(now / 80 + bd.seed * 9) * 4 * z; ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(X - 3 * z, Y + 30 * z, 6 * z, 2 * z); ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 1.8 * z; ctx.beginPath(); ctx.moveTo(X - 6 * z, Y - wing); ctx.lineTo(X, Y); ctx.lineTo(X + 6 * z, Y - wing); ctx.stroke(); }
-  const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR && curBiome !== BI.FROST && curBiome !== BI.CRYSTAL;
+  const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR && curBiome !== BI.VULKAN && curBiome !== BI.DUNES && curBiome !== BI.FROST && curBiome !== BI.CRYSTAL;
   if (world && (curBiome === BI.SWAMP || (curBiome === BI.RUINS && DI.night))) for (let i = 0; i < 7; i++) {
     const fx = ((hash(i + 1) * vw * 1.6 + t0 * (8 + i * 3)) % (vw * 1.6)) - vw * .3, fy = hash(i + 50) * vh, fr = 120 + hash(i + 90) * 140;
     const gr = ctx.createRadialGradient(fx, fy, 0, fx, fy, fr); gr.addColorStop(0, 'rgba(225,235,230,.16)'); gr.addColorStop(1, 'rgba(225,235,230,0)'); ctx.fillStyle = gr; ctx.fillRect(fx - fr, fy - fr, fr * 2, fr * 2);
@@ -285,7 +286,7 @@ function updateHud(now) {
   setWidth('xpFill', (li.into / li.need * 100).toFixed(1) + '%');
   setText('hudGold', String(me.gold)); setText('potCnt', String(me.potions));
   setText('hudZone', zoneAt(me.x, me.y).title);
-  setText('hudTime', DI.label + (raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR ? ', Regen' : ''));
+  setText('hudTime', DI.label + (raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR && curBiome !== BI.VULKAN && curBiome !== BI.DUNES ? ', Regen' : ''));
   const q = questDef(me.quest.i); if (hudCache.trk !== q.title + me.quest.n) { hudCache.trk = q.title + me.quest.n; const t = $('tracker'); t.innerHTML = ''; const b = document.createElement('b'); b.textContent = q.title; const tn = document.createElement('span'); tn.className = 'tn'; tn.textContent = `${me.quest.n}/${q.n}`; const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = q.text; t.append(b, tn, tx); if (hudCache.trkT !== q.title) { hudCache.trkT = q.title; t.classList.add('open'); clearTimeout(t.__o); t.__o = setTimeout(() => t.classList.remove('open'), 7000); } }
   let bf = '';
   if (buffOn()) bf += `<span class="buff">Segen ${Math.ceil((me.buffUntil - now) / 1000)} s</span>`;

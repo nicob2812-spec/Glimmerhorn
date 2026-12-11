@@ -168,9 +168,10 @@ function drawKnight(X, Y, z, o, now) {
   const breathe = o.moving ? 0 : (Math.sin(now / 500 + (o.seed || 0)) > .6 ? -.5 : 0);
   const bob = (o.moving && f % 2 === 1) ? -1 : breathe;
   const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * P, y * P, w * P, h * P); };
-  const A = ARMOR[o.a] || ARMOR[0], Ad = shade(A, -.3), Hm = HELM[o.h != null ? o.h : o.a] || HELM[0], Hd = shade(Hm, -.35), C = o.color, Cd = shade(C, -.3), S = SHIELD[o.s] || SHIELD[0];
+  const DY = o.dy || {}, DC = window.DYES || [];
+  const A = DC[DY.a] || ARMOR[o.a] || ARMOR[0], Ad = shade(A, -.3), Hm = DC[DY.h] || HELM[o.h != null ? o.h : o.a] || HELM[0], Hd = shade(Hm, -.35), C = o.color, Cd = shade(C, -.3), S = DC[DY.s] || SHIELD[o.s] || SHIELD[0];
   const legC = o.l != null ? shade(ARMOR[o.l] || ARMOR[0], -.35) : '#4a3b2e', boot = o.f != null ? shade(HELM[o.f] || HELM[0], -.5) : '#2b2018';
-  const Cp = o.c != null ? CAPE[o.c] : null, Gl = o.g != null ? HELM[o.g] : null, flut = o.moving ? Math.sin(now / 90) * .8 : Math.sin(now / 700) * .3;
+  const Cp = o.c != null ? (DC[DY.c] || CAPE[o.c]) : null, Gl = o.g != null ? HELM[o.g] : null, flut = o.moving ? Math.sin(now / 90) * .8 : Math.sin(now / 700) * .3;
   const whirl = (now - (o.whirlAt || -1e9)) / 400;
   const sp = (now - o.swingAt) / 230, swinging = sp >= 0 && sp < 1, ease = 1 - Math.pow(1 - clamp(sp, 0, 1), 3);
   const face = dir === 0 ? Math.PI : dir === 2 ? 0 : Math.PI / 2;
@@ -180,10 +181,13 @@ function drawKnight(X, Y, z, o, now) {
   const sword = () => {
     if (o.noSword) return;
     ctx.save(); ctx.translate(hand[0] * P, (hand[1] + bob) * P); ctx.rotate(ang);
-    const B = BLADE[o.w] || BLADE[0];
-    if (o.w >= 3) { ctx.fillStyle = o.w === 4 ? 'rgba(255,140,60,.35)' : 'rgba(120,200,255,.35)'; ctx.fillRect(-1.5 * P, -11 * P, 3 * P, 11 * P); }
-    ctx.fillStyle = B; ctx.fillRect(-.5 * P, -10 * P, P, 9 * P); ctx.fillStyle = shade(B, .45); ctx.fillRect(-.5 * P, -10 * P, .5 * P, 9 * P);
-    ctx.fillStyle = '#d9b44a'; ctx.fillRect(-1.5 * P, -1.2 * P, 3 * P, P); ctx.fillStyle = '#5a3a1f'; ctx.fillRect(-.5 * P, -.2 * P, P, 2 * P);
+    const B = DC[DY.w] || BLADE[o.w] || BLADE[0];
+    const bl = 9 + Math.min(3, (o.w || 0) * .5), bw = o.w >= 4 ? 1.5 : 1, gw = o.w >= 2 ? 4 : 3;
+    if (o.w >= 3) { ctx.fillStyle = o.w === 4 ? 'rgba(255,140,60,.35)' : o.w >= 6 ? 'rgba(200,150,255,.4)' : 'rgba(120,200,255,.35)'; ctx.fillRect(-(bw / 2 + 1) * P, -(bl + 2.5) * P, (bw + 2) * P, (bl + 2) * P); }
+    ctx.fillStyle = B; ctx.fillRect(-bw / 2 * P, -(bl + 1) * P, bw * P, bl * P); ctx.fillRect(-bw / 4 * P, -(bl + 1.8) * P, bw / 2 * P, P); ctx.fillStyle = shade(B, .45); ctx.fillRect(-bw / 2 * P, -(bl + 1) * P, bw / 2 * P, bl * P); ctx.fillStyle = shade(B, -.25); ctx.fillRect((bw / 2 - .25) * P, -(bl + 1) * P, .25 * P, bl * P);
+    if (o.w >= 5) { ctx.fillStyle = 'rgba(255,255,255,.85)'; const gp = ((now / 600) % 1) * bl; ctx.fillRect(-bw / 2 * P, -(1.5 + gp) * P, bw * P, .6 * P); }
+    ctx.fillStyle = '#d9b44a'; ctx.fillRect(-gw / 2 * P, -1.2 * P, gw * P, P); ctx.fillStyle = '#fff0a8'; ctx.fillRect(-gw / 2 * P, -1.2 * P, gw * P, .35 * P); ctx.fillStyle = '#5a3a1f'; ctx.fillRect(-.5 * P, -.2 * P, P, 2 * P);
+    if (o.w >= 4) { ctx.fillStyle = o.w === 4 ? '#ff7a3a' : o.w >= 6 ? '#c08aff' : '#7fe0ff'; ctx.fillRect(-.6 * P, 1.6 * P, 1.2 * P, 1.1 * P); }
     ctx.restore();
   };
   const trail = () => {
@@ -229,6 +233,15 @@ function drawKnight(X, Y, z, o, now) {
     r(0, -12, 2, 5, Ad); if (Gl) r(0, -8, 2, 2, Gl);
     ctx.translate(0, -bob * P);
     sword(); trail();
+  }
+  // Zierde nach Ausrüstungsstufe: Helmflügel, Schulterplatten, Aura
+  const th = o.h != null ? o.h : o.a, ta = o.a || 0;
+  if (!o.dead && (th >= 3 || ta >= 4)) {
+    ctx.translate(0, bob * P);
+    if (th >= 3) { const hc = shade(Hm, .4); if (dir === 0 || dir === 2) { r(-6, -21, 2, 3, hc); r(-7, -23, 1, 3, hc); r(4, -21, 2, 3, hc); r(6, -23, 1, 3, hc); if (th >= 5) { r(-8, -25, 1, 3, '#ffe27a'); r(7, -25, 1, 3, '#ffe27a'); } } else { r(-4, -22, 2, 3, hc); r(-5, -24, 1, 3, hc); if (th >= 5) r(-6, -26, 1, 3, '#ffe27a'); } }
+    if (ta >= 4 && (dir === 0 || dir === 2)) { r(-8.5, -14.5, 4, 1.5, shade(A, .5)); r(4.5, -14.5, 4, 1.5, shade(A, .5)); r(-9, -15.5, 1, 1.5, shade(A, .65)); r(8, -15.5, 1, 1.5, shade(A, .65)); }
+    if ((th >= 6 || ta >= 6) && typeof glowSprite === 'function') { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * (.3 + .12 * Math.sin(now / 300)); ctx.drawImage(glowSprite(ta >= 6 ? '190,150,255' : '255,220,130', .3), -15 * P, -27 * P, 30 * P, 30 * P); ctx.globalAlpha = ga; }
+    ctx.translate(0, -bob * P);
   }
   ctx.restore();
 }
@@ -410,7 +423,7 @@ function drawMonster(m, X, Y, z, now) {
     const bw = (big ? 80 : 26) * z, by = Y - top - (big ? 8 : 4) * z;
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(X - bw / 2 - 1, by - 1, bw + 2, 5 * z + 2);
     ctx.fillStyle = m.hpPct > 50 ? '#7bd35b' : m.hpPct > 25 ? '#f0c040' : '#e5533f'; ctx.fillRect(X - bw / 2, by, bw * clamp(m.hpPct, 0, 100) / 100, 5 * z);
-    if (big || elite) { const lbl = big ? MT[m.t].name : 'Champion: ' + MT[m.t].name; ctx.font = `700 ${(big ? 13 : 11) * z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.fillStyle = big ? '#ffb27a' : '#ffd23a'; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.strokeText(lbl, X, by - 4 * z); ctx.fillText(lbl, X, by - 4 * z); }
+    if (big || elite) { const lbl = big ? MT[m.t].name : (window.eliteTag ? window.eliteTag(m) : 'Champion: ') + MT[m.t].name; ctx.font = `700 ${(big ? 13 : 11) * z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.fillStyle = big ? '#ffb27a' : '#ffd23a'; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.strokeText(lbl, X, by - 4 * z); ctx.fillText(lbl, X, by - 4 * z); }
   }
 }
 function drawChest(c, X, Y, z, open) {

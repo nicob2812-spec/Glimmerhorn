@@ -17,6 +17,7 @@ function gcBuild(cx0, cy0, world, low, lb) {
       if (GWALL.has(gr)) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(X, Y, TS, 3); if (!GWALL.has(gAt(x, y + 1))) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X, Y + TS - 5, TS, 5); } }
       else if (!world && gr !== G.WATER && gr !== G.LAVA && GWALL.has(gAt(x, y - 1))) { const gd = g.createLinearGradient(0, Y, 0, Y + 10); gd.addColorStop(0, 'rgba(0,0,0,.45)'); gd.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gd; g.fillRect(X, Y, TS, 10); }
     }
+    if (world && !low && window.g3Decor) g3Decor(g, cx0, cy0, cw, chh);
   } finally { ctx = main; }
   // Dunkle Bodentönung (Grafik 2.0) gleich mit einbacken
   let dark = false;
@@ -37,7 +38,7 @@ function gcBuild(cx0, cy0, world, low, lb) {
 function groundLayer(cam, x0, y0, x1, y1, world) {
   window.__gcDark = false;
   if (!GC.on) return false;
-  const low = gcLow(), lb = world && !low ? Math.round((1 - DI.dk) * 8) : 0, key0 = (low ? 'l' : 'h') + lb + ':';
+  const low = gcLow(), lb = world && !low ? Math.round((1 - DI.dk) * 8) : 0, key0 = (low ? 'l' : 'h') + lb + (typeof G3 !== 'undefined' ? 's' + G3.season : '') + ':';
   let m = GC.maps.get(GR); if (!m) { m = new Map(); GC.maps.set(GR, m); }
   const s = cam.s, CH = GC.CH, a = Math.floor(x0 / CH), b = Math.floor(y0 / CH), e = Math.floor(x1 / CH), f = Math.floor(y1 / CH);
   let dark = true;

@@ -22,6 +22,10 @@ const NODE_MIX = {
   6: [[O.N_ICE, .45], [O.N_ORE, .3], [O.N_LOG, .15], [O.N_GOLD, .1]],
   7: [[O.N_HERB, .3], [O.N_BERRY, .2], [O.N_LOG, .3], [O.N_SHROOM, .2]],
   8: [[O.N_PRISM, .5], [O.N_ORE, .3], [O.N_GOLD, .2]],
+  9: [[O.N_LOG, .35], [O.N_BERRY, .25], [O.N_SHROOM, .2], [O.N_HERB, .2]],
+  10: [[O.N_SHROOM, .4], [O.N_HERB, .3], [O.N_LOG, .2], [O.N_ORE, .1]],
+  11: [[O.N_ORE, .5], [O.N_GOLD, .35], [O.N_PRISM, .15]],
+  12: [[O.N_GOLD, .4], [O.N_ORE, .4], [O.N_HERB, .2]],
 };
 const NODES = [];
 (function () {

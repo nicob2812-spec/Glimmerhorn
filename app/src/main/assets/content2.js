@@ -87,7 +87,8 @@ enterDungeon = function (def) {
     const hint = { cages: 'Ein magisches Siegel schützt den Hauptmann. Befreie die drei Gefangenen, dann öffnen sie das Tor!', runes: 'Ein Eissiegel umgibt die Königin. Lies die Steintafel am Eingang und aktiviere die Runen in der richtigen Reihenfolge.',
       levers: 'Ein Schlangensiegel schützt den Priester. Bringe mit den vier Hebeln alle Lampen vor seiner Kammer zum Leuchten.', crystals: 'Ein Sternensiegel schützt Vandor. Drei Wächter mit leuchtenden Kristallen streifen umher. Bring ihre Kristalle zum Altar am Eingang.' }[dungeon.pk];
     const hint2 = dungeon.def.id >= 8 ? { runes: 'Ein Siegel aus ewigem Eis schützt den Gletscherkönig. Lies die Steintafel am Eingang und aktiviere die Runen in der richtigen Reihenfolge.', levers: 'Ein Götzensiegel schützt die Hohepriesterin. Bringe mit den vier Hebeln alle Lampen vor ihrer Kammer zum Leuchten.', crystals: 'Ein Prismensiegel schützt den Fürsten. Drei Wächter mit leuchtenden Kristallen streifen umher. Bring ihre Kristalle zum Altar am Eingang.' }[dungeon.pk] : null;
-    setTimeout(() => { toast(hint2 || hint); addSys(hint2 || hint); }, 900);
+    const hint3 = dungeon.def.id >= 11 ? { runes: 'Ein Wurzelsiegel schützt Ysera. Lies die Steintafel am Eingang und aktiviere die Runen in der richtigen Reihenfolge.', cages: 'Ein Nebelsiegel schützt Abt Mortan. Befreie die drei Gefangenen, dann öffnen sie das Tor!', levers: 'Ein Sonnensiegel schützt Sethos. Bringe mit den vier Hebeln alle Lampen vor seiner Kammer zum Leuchten.', crystals: 'Ein Glutsiegel schützt Vulkar. Drei Wächter mit leuchtenden Kristallen streifen umher. Bring ihre Kristalle zum Altar am Eingang.' }[dungeon.pk] : null;
+    setTimeout(() => { toast(hint3 || hint2 || hint); addSys(hint3 || hint2 || hint); }, 900);
   }
   return r;
 };
@@ -543,7 +544,7 @@ function drawMonsterBars(m, X, Y, z, now, big) {
     const bw = (big ? 80 : 26) * z, by = Y - top - (big ? 8 : 4) * z;
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(X - bw / 2 - 1, by - 1, bw + 2, 5 * z + 2);
     ctx.fillStyle = m.sealed ? '#bfeaff' : m.hpPct > 50 ? '#7bd35b' : m.hpPct > 25 ? '#f0c040' : '#e5533f'; ctx.fillRect(X - bw / 2, by, bw * clamp(m.hpPct, 0, 100) / 100, 5 * z);
-    if (big || elite) { const lbl = (big ? MT[m.t].name : 'Champion: ' + MT[m.t].name) + (m.sealed ? ' (versiegelt)' : ''); ctx.font = `700 ${(big ? 13 : 11) * z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.fillStyle = big ? '#ffb27a' : '#ffd23a'; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.strokeText(lbl, X, by - 4 * z); ctx.fillText(lbl, X, by - 4 * z); }
+    if (big || elite) { const lbl = (big ? MT[m.t].name : (window.eliteTag ? window.eliteTag(m) : 'Champion: ') + MT[m.t].name) + (m.sealed ? ' (versiegelt)' : ''); ctx.font = `700 ${(big ? 13 : 11) * z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.fillStyle = big ? '#ffb27a' : '#ffd23a'; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.strokeText(lbl, X, by - 4 * z); ctx.fillText(lbl, X, by - 4 * z); }
   }
   ctx.textAlign = 'left';
 }

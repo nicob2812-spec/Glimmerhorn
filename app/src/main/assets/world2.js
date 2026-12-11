@@ -62,7 +62,7 @@ const LAND2 = {
 };
 
 (function buildLand2() {
-  const isNew = (x, y) => x >= W0 || y >= H0;
+  const isNew = (x, y) => (x >= W0 || y >= H0) && x < W1 && y < H1;
   // ---------- Gelände ----------
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!isNew(x, y)) continue;
@@ -72,7 +72,7 @@ const LAND2 = {
     else if (y >= H0 && x + wob < W0 + 4) b = BI.JUNGLE;
     else if (x >= W0 && y >= H0) b = BI.FROST;
     else b = x < W0 ? BI.JUNGLE : BI.CRYSTAL;
-    const eb = Math.min(W - 1 - x, H - 1 - y, x < W0 ? x : 99, y < H0 ? y : 99);
+    const eb = Math.min(W1 - 1 - x, H1 - 1 - y, x < W0 ? x : 99, y < H0 ? y : 99);
     let e = .5 * noise(x, y, 18, 101) + .3 * noise(x, y, 7, 102) + .2 * noise(x, y, 3, 103) + .24 - Math.max(0, (13 - eb) / 13) * .62;
     // Flüsse zwischen den Ländern
     if (x >= W0 + 5 && Math.abs(y + wob - (H0 + 4)) < 2.3) e = 0;

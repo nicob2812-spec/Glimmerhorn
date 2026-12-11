@@ -14,7 +14,7 @@ const _updateHudP = updateHud;
 updateHud = function (now) {
   const r = _updateHudP.apply(this, arguments);
   if (scene === 'world') {
-    const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR;
+    const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR && curBiome !== BI.VULKAN && curBiome !== BI.DUNES;
     const sym = DI.label === 'Nacht' ? '☾' : DI.label === 'Tag' ? '☀' : '◐';
     setText('hudTime', `${sym} ${gameClock()}${curBiome === BI.FROST ? ' · Schnee' : rain && curBiome !== BI.CRYSTAL ? ' · Regen' : ''}`);
   }
@@ -166,7 +166,7 @@ step = function (dt, now) {
   if (me.moving && !me.dead && now - lastStepFx > (me.riding ? 110 : 170) && !$('game').classList.contains('gfxlow')) {
     lastStepFx = now;
     const gx = Math.floor(me.x), gy = Math.floor(me.y), gr = inB(gx, gy) ? GR[idx(gx, gy)] : -1;
-    if (scene === 'world' && raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR) spawnPart('psplash', me.x + rnd(-.15, .15), me.y + .05, { life: .45 });
+    if (scene === 'world' && raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR && curBiome !== BI.VULKAN && curBiome !== BI.DUNES) spawnPart('psplash', me.x + rnd(-.15, .15), me.y + .05, { life: .45 });
     else if (STEP_GROUND.has(gr) || scene === 'dungeon') spawnPart('pstep', me.x + rnd(-.2, .2), me.y + .05, { vx: rnd(-.2, .2), vy: -rnd(.05, .2), life: .55, col: curBiome === BI.DESERT || gr === G.SAND || gr === G.DSAND ? '235,205,150' : gr === G.ASH ? '120,110,110' : '190,165,130' });
   }
   return r;

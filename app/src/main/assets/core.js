@@ -1,7 +1,7 @@
 'use strict';
 // ================= Grundlagen =================
 // Die Welt ist seit v1.0.19 viermal so groß. Die alte Insel (W0 x H0) liegt unverändert oben links, damit alte Spielstände passen; die neuen Länder baut world2.js.
-const W0 = 128, H0 = 96, W = 256, H = 192, TS = 32, CX = 64, CY = 48, SAFE_R = 10;
+const W0 = 128, H0 = 96, W1 = 256, H1 = 192, W = 384, H = 288, TS = 32, CX = 64, CY = 48, SAFE_R = 10;
 const LAIR = { x: 104, y: 16 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -58,10 +58,10 @@ const O = { NONE: 0, TREE: 1, PINE: 2, CACTUS: 3, ROCK: 4, SROCK: 5, DEAD: 6, GR
 const ODECO = new Set([O.NONE, O.BONES, O.MUSH, O.DBONES, O.FLOWERBED, O.PORTAL, O.TORCH]);
 const SWAY = new Set([O.TREE, O.PINE, O.DEAD, O.PALM]);
 const DYN = new Set([O.LANTERN, O.CAMPFIRE, O.SHRINE, O.BRAZIER, O.TORCH, O.PORTAL]);
-const BI = { MEADOW: 0, FOREST: 1, DESERT: 2, SWAMP: 3, RUINS: 4, LAIR: 5, FROST: 6, JUNGLE: 7, CRYSTAL: 8, SEA: 31 };
-const ZONE_NAMES = ['Grünland', 'Nordwald', 'Ostwüste', 'Südsumpf', 'Westruinen', 'Aschehort', 'Frostlande', 'Smaragddschungel', 'Kristallöde']; ZONE_NAMES[31] = 'Offenes Meer';
+const BI = { MEADOW: 0, FOREST: 1, DESERT: 2, SWAMP: 3, RUINS: 4, LAIR: 5, FROST: 6, JUNGLE: 7, CRYSTAL: 8, GOLD: 9, MOOR: 10, VULKAN: 11, DUNES: 12, SEA: 31 };
+const ZONE_NAMES = ['Grünland', 'Nordwald', 'Ostwüste', 'Südsumpf', 'Westruinen', 'Aschehort', 'Frostlande', 'Smaragddschungel', 'Kristallöde', 'Goldhain', 'Nebelmoor', 'Aschelande', 'Dünenmeer']; ZONE_NAMES[31] = 'Offenes Meer';
 const ZONE_SUB = ['Schleime und Sonnenschein', 'Wölfe zwischen den Tannen', 'Skorpione unter glühender Sonne', 'Giftkröten im Nebel', 'Skelette zwischen alten Gräbern', 'Hier haust der Aschedrache', 'Ewiger Schnee und heulende Yetis', 'Ranken, Raubkatzen und alte Götzen', 'Singende Kristalle unter violettem Himmel']; ZONE_SUB[31] = 'Nichts als Wasser';
-const BIOME_GROUND = [G.GRASS, G.DGRASS, G.DSAND, G.SWAMP, G.DIRT, G.ASH, G.SNOW, G.JUNGLE, G.CRYS];
+const BIOME_GROUND = [G.GRASS, G.DGRASS, G.DSAND, G.SWAMP, G.DIRT, G.ASH, G.SNOW, G.JUNGLE, G.CRYS, G.GRASS, G.SWAMP, G.ASH, G.DSAND];
 const ground = new Uint8Array(W * H), obj = new Uint8Array(W * H), biome = new Uint8Array(W * H), variant = new Uint8Array(W * H), distN = new Float32Array(W * H);
 const lights = [];
 // aktuelle Karte (Welt oder Dungeon)
@@ -354,13 +354,14 @@ const SLOT_NAMES = { w: 'Waffe', a: 'Brust', s: 'Schild', h: 'Kopf', l: 'Beine',
 // Ausrüstungsplätze am Ritter (Ringe gibt es zweimal)
 const EQ_SLOTS = ['h', 'n', 'c', 'a', 'g', 'w', 's', 'l', 'f', 'r1', 'r2'];
 const ITEM_KINDS = ['w', 'a', 's', 'h', 'l', 'f', 'g', 'c', 'n', 'r'];
-const gearLook = () => ({ h: me.eq.h ? me.eq.h.t : undefined, l: me.eq.l ? me.eq.l.t : undefined, f: me.eq.f ? me.eq.f.t : undefined, g: me.eq.g ? me.eq.g.t : undefined, c: me.eq.c ? me.eq.c.t : undefined });
+const lookT = it => it ? (it.lk != null ? it.lk : it.t) : undefined;
+const gearLook = () => ({ h: lookT(me.eq.h), l: lookT(me.eq.l), f: lookT(me.eq.f), g: lookT(me.eq.g), c: lookT(me.eq.c), dy: { a: me.eq.a && me.eq.a.dy, h: me.eq.h && me.eq.h.dy, c: me.eq.c && me.eq.c.dy, s: me.eq.s && me.eq.s.dy, w: me.eq.w && me.eq.w.dy } });
 const slotKind = k => (k === 'r1' || k === 'r2') ? 'r' : k;
 function targetSlot(it) { if (it.s !== 'r') return it.s; if (!me.eq.r1) return 'r1'; if (!me.eq.r2) return 'r2'; return itemScore(me.eq.r1) <= itemScore(me.eq.r2) ? 'r1' : 'r2'; }
 const RARITY = ['Gewöhnlich', 'Selten', 'Episch', 'Legendär', 'Mythisch'];
 const RCOL = ['#e8e8e8', '#5aa8ff', '#c58af5', '#f3b04a', '#ff5c7a'];
 const RM = [1, 1.3, 1.7, 2.3, 3];
-const INV_MAX = 24;
+const INV_MAX = 40;
 function itemStats(it) { const s = baseItemStats(it); const u = it.u && UNIQUES[it.u]; if (u) for (const k in u.b) s[k] = (s[k] || 0) + u.b[k]; return s; }
 function baseItemStats(it) {
   const m = RM[it.r] * (.9 + .2 * it.q), t = it.t, R = v => Math.round(v * m);
@@ -391,7 +392,7 @@ const UNIQUES = {
   brakk: { s: 'g', name: 'Brakks Faustkeil', b: { atk: 10, crit: 5 } },
   elva: { s: 'r', name: 'Elvas Sternenring', b: { mp: 30, spell: 8 } },
 };
-const itemName = it => ((it && it.u && UNIQUES[it.u]) ? UNIQUES[it.u].name : NAMES[it.s][it.t]) + (it && it.up > 0 ? ' +' + it.up : '');
+const itemName = it => { const b = ((it && it.u && UNIQUES[it.u]) ? UNIQUES[it.u].name : NAMES[it.s][it.t]) + (it && it.up > 0 ? ' +' + it.up : ''); return window.itemNameX ? window.itemNameX(it, b) : b; };
 function validItem(it) {
   return it && typeof it === 'object' && ITEM_KINDS.includes(it.s) && Number.isInteger(it.t) && it.t >= 0 && it.t <= 6 &&
     Number.isInteger(it.r) && it.r >= 0 && it.r <= 4 && typeof it.q === 'number' && it.q >= 0 && it.q <= 1 && (it.u == null || (UNIQUES[it.u] && UNIQUES[it.u].s === it.s));
@@ -442,9 +443,9 @@ function applySave(s) {
   if (Number.isFinite(s.gold) && s.gold >= 0) me.gold = Math.floor(s.gold);
   if (Number.isInteger(s.potions)) me.potions = clamp(s.potions, 0, 99);
   if (Number.isInteger(s.kills)) me.kills = Math.max(0, s.kills);
-  if (Number.isInteger(s.zones)) me.zones = s.zones & 0x1ff;
-  if (Number.isInteger(s.dclear)) me.dclear = s.dclear & 0x7ff;
-  if (Number.isInteger(s.towns)) me.towns = s.towns & 255;
+  if (Number.isInteger(s.zones)) me.zones = s.zones & 0x1fff;
+  if (Number.isInteger(s.dclear)) me.dclear = s.dclear & 0x7fff;
+  if (Number.isInteger(s.towns)) me.towns = s.towns & 0xffff;
   if (typeof s.guild === 'string' && s.guild.length <= 20) me.guild = s.guild;
   if (Number.isInteger(s.wb)) me.wb = Math.max(0, s.wb);
   if (['krieger', 'magier', 'jaeger'].includes(s.cls)) me.cls = s.cls;
@@ -456,7 +457,7 @@ function applySave(s) {
   if (typeof s.rod === 'boolean') me.rod = s.rod;
   const cnt = o => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (/^[a-z0-9]{1,16}$/.test(k) && Number.isInteger(v) && v > 0) r[k] = Math.min(999, v); return r; };
   me.furn = cnt(s.furn); me.fish = cnt(s.fish);
-  if (s.home && typeof s.home === 'object' && Number.isInteger(s.home.town) && s.home.town >= 0 && s.home.town < 8) {
+  if (s.home && typeof s.home === 'object' && Number.isInteger(s.home.town) && s.home.town >= 0 && s.home.town < 16) {
     const items = Array.isArray(s.home.items) ? s.home.items.filter(a => Array.isArray(a) && typeof a[0] === 'string' && /^[a-z0-9]{1,16}$/.test(a[0]) && Number.isInteger(a[1]) && Number.isInteger(a[2]) && a[1] >= 0 && a[1] < 10 && a[2] >= 0 && a[2] < 6).slice(0, 60) : [];
     const store = Array.isArray(s.home.store) ? s.home.store.filter(validItem).slice(0, 48) : [];
     me.home = { town: s.home.town, items, store };

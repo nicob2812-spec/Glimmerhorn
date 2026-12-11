@@ -520,7 +520,7 @@ const G2A = (() => {
       const bw = 26 * z, by = Y - tp - 4 * z;
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(X - bw / 2 - 1, by - 1, bw + 2, 5 * z + 2);
       ctx.fillStyle = m.hpPct > 50 ? '#7bd35b' : m.hpPct > 25 ? '#f0c040' : '#e5533f'; ctx.fillRect(X - bw / 2, by, bw * clamp(m.hpPct, 0, 100) / 100, 5 * z);
-      if (elite) { const lbl = 'Champion: ' + MT[m.t].name; ctx.font = `700 ${11 * z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.strokeText(lbl, X, by - 4 * z); ctx.fillText(lbl, X, by - 4 * z); }
+      if (elite) { const lbl = (window.eliteTag ? window.eliteTag(m) : 'Champion: ') + MT[m.t].name; ctx.font = `700 ${11 * z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.strokeText(lbl, X, by - 4 * z); ctx.fillText(lbl, X, by - 4 * z); }
     }
     ctx.textAlign = 'left';
   };
