@@ -284,6 +284,7 @@ function dodge() {
   let vx = 0, vy = 0;
   if (joy && Math.hypot(joy.dx, joy.dy) > .2) { vx = joy.dx; vy = joy.dy; }
   else { if (keys.has('left')) vx -= 1; if (keys.has('right')) vx += 1; if (keys.has('up')) vy -= 1; if (keys.has('down')) vy += 1; }
+  if (TP.on && (vx || vy)) [vx, vy] = TP.move(vx, vy);
   if (!vx && !vy) { vx = FACE[me.dir][0]; vy = FACE[me.dir][1]; }
   const d = Math.hypot(vx, vy); me.dashX = vx / d; me.dashY = vy / d;
   me.dashUntil = now + 220; me.invulnUntil = now + 380; dodgeCd = now + 1200 * CB.dodge;
@@ -627,6 +628,7 @@ function step(dt, now) {
   if (!me.dead) {
     if (keys.has('left')) vx -= 1; if (keys.has('right')) vx += 1; if (keys.has('up')) vy -= 1; if (keys.has('down')) vy += 1;
     if (joy && Math.hypot(joy.dx, joy.dy) > .18) { vx = joy.dx; vy = joy.dy; mag = Math.min(1, Math.hypot(vx, vy) * 1.25); }
+    if (TP.on && (vx || vy)) [vx, vy] = TP.move(vx, vy);
     if (vx || vy) { path = []; pendingInteract = null; if (target != null && !attackHeld) target = null; }
     else if (target != null) {
       const m = findMon(target);

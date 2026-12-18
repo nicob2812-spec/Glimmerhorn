@@ -198,7 +198,7 @@ drawParticles = function (now, cam) {
   const s = cam.s, z = cam.zoom;
   for (const p of parts) {
     if (p.k[0] !== 'p' || p.k === 'pollen') continue;
-    if (TP.on) TP.at(p.y);
+    if (TP.on) TP.at(p.y, null, p.x);
     const age = (now - p.t0) / 1000, X = p.x * s - cam.cx, Y = p.y * s - cam.cy, f = clamp(1 - age / p.life, 0, 1);
     if (X < -20 || Y < -20 || X > vw + 20 || Y > vh + 20) continue;
     if (p.k === 'pstep') circ(ctx, X, Y, (2 + age * 7) * z, `rgba(${p.col},${.45 * f})`);
@@ -350,7 +350,7 @@ draw = function (now) {
   const r = _drawP.apply(this, arguments);
   if (duel && scene === 'world') {
     const p = realPeer(duel.peer);
-    if (p) { if (TP.on) TP.at(p.y); const cam = camera(), X = p.x * cam.s - cam.cx, Y = p.y * cam.s - cam.cy; ctx.strokeStyle = `rgba(255,80,60,${.6 + .3 * Math.sin(now / 150)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, .7 * cam.s, .3 * cam.s, 0, 0, Math.PI * 2); ctx.stroke(); }
+    if (p) { if (TP.on) TP.at(p.y, null, p.x); const cam = camera(), X = p.x * cam.s - cam.cx, Y = p.y * cam.s - cam.cy; ctx.strokeStyle = `rgba(255,80,60,${.6 + .3 * Math.sin(now / 150)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, .7 * cam.s, .3 * cam.s, 0, 0, Math.PI * 2); ctx.stroke(); }
     if (TP.on) TP.screen();
     const left = Math.max(0, Math.ceil((duel.until - now) / 1000));
     ctx.font = `700 14px "Atkinson Hyperlegible", sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd2c8';

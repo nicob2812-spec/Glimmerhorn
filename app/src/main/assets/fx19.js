@@ -36,7 +36,7 @@ const _drawEffectsF = drawEffects;
 drawEffects = function (now, cam) {
   const s = cam.s, z = cam.zoom;
   if (typeof FX2 !== 'undefined') for (const e of FX2) {
-    if (e.k !== 'arc') continue; const age = (now - e.t) / e.dur; if (age > 1 || age < 0) continue; if (TP.on) TP.at(e.y);
+    if (e.k !== 'arc') continue; const age = (now - e.t) / e.dur; if (age > 1 || age < 0) continue; if (TP.on) TP.at(e.y, null, e.x);
     const X = e.x * s - cam.cx, Y = (e.y - .45) * s - cam.cy, base = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][e.dir], a0 = base - 1.25 + age * 1.5, a1 = a0 + 1.0, R = 25 * z;
     ctx.save(); ctx.lineCap = 'round';
     ctx.strokeStyle = e.rush ? `rgba(255,120,70,${.5 * (1 - age)})` : `rgba(255,255,255,${.4 * (1 - age)})`; ctx.lineWidth = 9 * z * (1 - age * .5); ctx.beginPath(); ctx.ellipse(X, Y, R, R * .8, 0, a0, a1); ctx.stroke();

@@ -12,13 +12,13 @@ function x22() { const sb = me.v20.sb; if (!sb.x22 || typeof sb.x22 !== 'object'
       const body = $('sheet'); if (!body || body.querySelector('.tp-btn')) return r;
       const gfx = [...body.querySelectorAll('button')].find(b => /^Grafik:/.test(b.textContent)); if (!gfx) return r;
       const b = el('button', 'btn tp-btn', `Ansicht: ${TP.on ? 'Third Person' : 'Von oben'}`);
-      b.title = 'Third Person: Kamera hinter deiner Figur. Von oben: die alte Ansicht.';
+      b.title = 'Third Person: 3D mit drehbarer Kamera (rechts wischen). Von oben: die alte Ansicht.';
       b.addEventListener('click', () => { TP.set(!TP.on); renderSheet(); });
       gfx.before(b);
     } catch (e) {}
     return r;
   };
-  setTimeout(() => { try { if (!local.get('news22') && lvlInfo(me.xp).l >= 2) { local.set('news22', 1); addSys('Neu in 1.0.22: Third-Person-Ansicht (umschaltbar unter Menü → Optionen → Ansicht), dein Haus kannst du betreten, neue Truhen, Pfeile an besseren Teilen.'); } else local.set('news22', 1); } catch (e) {} }, 6000);
+  setTimeout(() => { try { if (!local.get('news23') && lvlInfo(me.xp).l >= 2) addSys('Neu in 1.0.23: Die Welt ist jetzt echtes 3D. Wische rechts über den Bildschirm, um die Kamera zu drehen. Umschalten unter Menü → Optionen → Ansicht.'); local.set('news23', 1); } catch (e) {} }, 6000);
 }
 
 // ---------- Pfeil nach oben an Teilen, die besser sind als das Angelegte ----------

@@ -434,7 +434,7 @@ drawLighting = function (now, cam, dk) {
   if (scene === 'world' && ev) {
     const spots = ev === 'winter' ? [[CX + 4.5, CY + 3.2]] : [[CX - 3.5, CY - 1.2], [CX + 4.5, CY + 1.4], [CX - 1.5, CY + 4.6], [EV_POS.x + 1.2, EV_POS.y + .4]];
     for (const [wx, wy] of spots) {
-      if (TP.on) TP.at(wy);
+      if (TP.on) TP.at(wy, null, wx);
       const X = wx * s - cam.cx, Y = wy * s - cam.cy; if (X < -80 || Y < -120 || X > vw + 80 || Y > vh + 40) continue;
       if (ev === 'winter') {
         const r = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(X + a * z * 2, Y + b * z * 2, w * z * 2, h * z * 2); };
@@ -464,7 +464,7 @@ drawParticles = function (now, cam) {
   const s = cam.s, z = cam.zoom;
   for (const p of parts) {
     if (p.k !== 'psnow') continue;
-    if (TP.on) TP.at(p.y);
+    if (TP.on) TP.at(p.y, null, p.x);
     const X = p.x * s - cam.cx + Math.sin(now / 500 + p.seed * 9) * 6 * z, Y = p.y * s - cam.cy;
     ctx.fillStyle = 'rgba(255,255,255,.85)'; const w = (p.seed > .7 ? 2.5 : 1.6) * z; ctx.fillRect(X, Y, w, w);
   }

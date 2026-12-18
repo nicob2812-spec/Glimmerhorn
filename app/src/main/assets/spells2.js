@@ -35,13 +35,13 @@ const _drawEffects2 = drawEffects;
 drawEffects = function (now, cam) {
   const s = cam.s, z = cam.zoom;
   // Bodeneffekte zuerst
-  for (const e of FX2) if (e.k === 'crack') { const a = 1 - (now - e.t) / FXD.crack; if (a <= 0) continue; if (TP.on) TP.at(e.y); const X = e.x * s - cam.cx, Y = e.y * s - cam.cy; ctx.fillStyle = `rgba(20,10,6,${.42 * a})`; ctx.beginPath(); ctx.ellipse(X, Y, e.r * s * .8, e.r * s * .46, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = `rgba(255,120,40,${.35 * a * a})`; ctx.beginPath(); ctx.ellipse(X, Y, e.r * s * .45, e.r * s * .24, 0, 0, 6.29); ctx.fill(); }
+  for (const e of FX2) if (e.k === 'crack') { const a = 1 - (now - e.t) / FXD.crack; if (a <= 0) continue; if (TP.on) TP.at(e.y, null, e.x); const X = e.x * s - cam.cx, Y = e.y * s - cam.cy; ctx.fillStyle = `rgba(20,10,6,${.42 * a})`; ctx.beginPath(); ctx.ellipse(X, Y, e.r * s * .8, e.r * s * .46, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = `rgba(255,120,40,${.35 * a * a})`; ctx.beginPath(); ctx.ellipse(X, Y, e.r * s * .45, e.r * s * .24, 0, 0, 6.29); ctx.fill(); }
   const r = _drawEffects2.apply(this, arguments);
   for (let i = FX2.length - 1; i >= 0; i--) {
     const e = FX2[i], dur = e.dur || FXD[e.k] || 500, age = (now - e.t) / dur;
     if (age > 1) { FX2.splice(i, 1); continue; }
     if (age < 0) continue;
-    if (TP.on) { if (e.k === 'flash') TP.screen(); else TP.at(e.y); }
+    if (TP.on) { if (e.k === 'flash') TP.screen(); else TP.at(e.y, null, e.x); }
     const X = e.x * s - cam.cx, Y = e.y * s - cam.cy;
     if (e.k === 'bolt') {
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';

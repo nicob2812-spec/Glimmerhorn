@@ -58,7 +58,7 @@ function draw(now) {
   list.sort((a, b) => a.y - b.y);
   const heads = [];
   for (const it of list) {
-    if (tp) { TP.heads(heads); TP.at(it.y, it); }
+    if (tp) { TP.heads(heads); if (TP.at(it.y, it)) continue; }
     if (it.k === 'd') { drawDrop(it.d, it.d.x * s - cam.cx, it.d.y * s - cam.cy, z, now); continue; }
     if (it.k === 'o') {
       let X = Math.floor(it.x * s - cam.cx), Y = Math.floor(it.ty * s - cam.cy);
@@ -90,20 +90,20 @@ function draw(now) {
       if (buffOn()) { ctx.save(); ctx.globalAlpha = .25 + .1 * Math.sin(now / 150); ell(ctx, X, Y - 2 * z, 14 * z, 5 * z, '#78e6ff'); ctx.restore(); }
       if (me.riding) { if (me.dir === 1) me.hface = 1; else if (me.dir === 3) me.hface = -1; (window.drawMyHorse || drawHorse)(X, Y, z, me.hface || 1, me.moving, now); }
       const KY = me.riding ? Y - 11 * z : Y;
-      drawKnight(X, KY, z, { ...gearLook(), dir: me.dir, color: me.color, a: lookT(me.eq.a) || 0, w: lookT(me.eq.w) || 0, s: lookT(me.eq.s) || 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
+      drawKnight(X, KY, z, { ...gearLook(), dir: tp ? TP.dir(me.dir) : me.dir, color: me.color, a: lookT(me.eq.a) || 0, w: lookT(me.eq.w) || 0, s: lookT(me.eq.s) || 0, moving: me.moving && !me.riding, swingAt: me.swingAt, whirlAt: me.whirlAt, dead: me.dead, ghost: now < me.invulnUntil }, now);
       { const ml = window.myLabel ? window.myLabel() : ''; if (ml) heads.push({ X, Y: KY, label: ml, mine: true, id: 'me', z }); }
     }
   }
   if (tp) { TP.heads(heads); TP.map(); }
   // Ausholen der Gegner: Ring zieht sich zusammen, dann kommt der Schlag
   for (const m of viewMonsters()) if (m.wind && now < m.wind) {
-    if (tp) TP.at(m.y);
+    if (tp) TP.at(m.y, null, m.x);
     const X = m.x * s - cam.cx, Y = m.y * s - cam.cy, k = clamp(1 - (m.wind - now) / windMs(m), 0, 1), R = (BOSS(m.t) ? 30 : 13) * z * (1.5 - .5 * k);
     ctx.strokeStyle = `rgba(255,${Math.round(210 - 150 * k)},70,${.35 + .6 * k})`; ctx.lineWidth = (1.5 + 1.5 * k) * z; ctx.beginPath(); ctx.ellipse(X, Y, R, R * .38, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  if (target != null) { const m = findMon(target); if (m) { if (tp) TP.at(m.y); const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; ctx.strokeStyle = 'rgba(255,90,70,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, (BOSS(m.t) ? 26 : 12) * z, (BOSS(m.t) ? 8 : 4) * z, 0, 0, Math.PI * 2); ctx.stroke(); } }
+  if (target != null) { const m = findMon(target); if (m) { if (tp) TP.at(m.y, null, m.x); const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; ctx.strokeStyle = 'rgba(255,90,70,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, (BOSS(m.t) ? 26 : 12) * z, (BOSS(m.t) ? 8 : 4) * z, 0, 0, Math.PI * 2); ctx.stroke(); } }
   // Projektile
-  for (const p of projs) { if (tp) TP.at(p.y); const X = p.x * s - cam.cx, Y = p.y * s - cam.cy; circ(ctx, X, Y, 9 * z, 'rgba(255,140,40,.35)'); circ(ctx, X, Y, 6 * z, '#e8541d'); circ(ctx, X, Y, 4 * z, '#f39c12'); circ(ctx, X - z, Y - z, 2 * z, '#ffe27a'); }
+  for (const p of projs) { if (tp) TP.at(p.y, null, p.x); const X = p.x * s - cam.cx, Y = p.y * s - cam.cy; circ(ctx, X, Y, 9 * z, 'rgba(255,140,40,.35)'); circ(ctx, X, Y, 6 * z, '#e8541d'); circ(ctx, X, Y, 4 * z, '#f39c12'); circ(ctx, X - z, Y - z, 2 * z, '#ffe27a'); }
   if (tp) TP.mp();
   drawEffects(now, cam);
   if (tp) TP.mp();
@@ -151,7 +151,7 @@ function draw(now) {
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i], age = (now - f.t) / 1000;
     if (age > 1) { floats.splice(i, 1); continue; }
-    if (tp) TP.at(f.y, null, true);
+    if (tp) TP.at(f.y, null, f.x);
     const X = f.x * s - cam.cx, Y = f.y * s - cam.cy - age * 30, pop = f.big ? 1 + Math.max(0, .22 - age) * 4 : 1 + Math.max(0, .12 - age) * 3;
     ctx.font = `700 ${(f.big ? 17 : 13) * z * pop}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.globalAlpha = 1 - age * age;
     ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = f.big ? 4 : 3; ctx.lineJoin = 'round'; ctx.strokeText(f.txt, X, Y); ctx.fillStyle = f.col; ctx.fillText(f.txt, X, Y); ctx.globalAlpha = 1;
@@ -176,7 +176,7 @@ function drawEffects(now, cam) {
   for (let i = effects.length - 1; i >= 0; i--) {
     const e = effects[i], dur = { puff: 700, slash: 450, sparkle: 600, spark: 300, dust: 400, pillar: 1300, fish: 950, coins: 500, heal: 900, boom: 450, whirl: 420, frost: 650, ghost: 260 }[e.k] || 500, age = (now - e.t) / dur;
     if (age > 1) { effects.splice(i, 1); continue; }
-    if (TP.on) TP.at(e.y);
+    if (TP.on) TP.at(e.y, null, e.x);
     const X = e.x * s - cam.cx, Y = e.y * s - cam.cy;
     if (e.k === 'puff') { const n = e.big ? 22 : 10; for (let k = 0; k < n; k++) { const a = k / n * 6.28, d = age * (e.big ? 70 : 26) * z; ctx.fillStyle = `rgba(230,225,215,${.85 * (1 - age)})`; ctx.fillRect(X + Math.cos(a) * d - 3, Y - 8 * z + Math.sin(a) * d * .6 - 3, 7 * z * (1 - age * .5), 7 * z * (1 - age * .5)); } }
     else if (e.k === 'slash') { ctx.strokeStyle = `rgba(255,80,60,${1 - age})`; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(X - 9 * z, Y - 22 * z); ctx.lineTo(X + 9 * z, Y - 8 * z); ctx.stroke(); }
@@ -195,7 +195,7 @@ function drawEffects(now, cam) {
 function drawParticles(now, cam) {
   const s = cam.s, z = cam.zoom;
   for (const p of parts) {
-    if (TP.on) TP.at(p.y);
+    if (TP.on) TP.at(p.y, null, p.x);
     const age = (now - p.t0) / 1000, X = p.x * s - cam.cx, Y = p.y * s - cam.cy, fade = Math.min(1, age * 2, (p.life - age) * 2);
     if (X < -20 || Y < -20 || X > vw + 20 || Y > vh + 20) continue;
     ctx.globalAlpha = clamp(fade, 0, 1);
@@ -228,7 +228,7 @@ function drawLighting(now, cam, dk) {
   l.globalCompositeOperation = 'destination-out';
   const hole = (wx, wy, r, a) => {
     let X = (wx * s - cam.cx) * q, Y = (wy * s - cam.cy) * q, R = r * s * q;
-    if (TP.on) { const P = TP.proj(wx, wy + .5); if (!P.ok) return; X = P.x * q; Y = (P.y - P.kt * .9) * q; R = r * P.kt * q * 1.3; }
+    if (TP.on) { const P = TP.proj(wx, wy + .5); if (!P.ok) return; X = P.x * q; Y = (P.y - P.kt * .6) * q; R = r * P.kt * q * .62; }
     if (X < -R || Y < -R || X > LW + R || Y > LH + R) return;
     l.globalAlpha = a; l.drawImage(glowSprite('0,0,0', .6), X - R, Y - R, 2 * R, 2 * R); l.globalAlpha = 1;
   };
@@ -247,7 +247,7 @@ function drawLighting(now, cam, dk) {
   ctx.globalCompositeOperation = 'lighter';
   for (const L of LIGHTS) {
     let X = L.x * s - cam.cx, Y = L.y * s - cam.cy, R = L.r * s * .55;
-    if (TP.on) { const P = TP.proj(L.x, L.y + .5); if (!P.ok) continue; X = P.x; Y = P.y - P.kt * .9; R = L.r * P.kt * .6; }
+    if (TP.on) { const P = TP.proj(L.x, L.y + .5); if (!P.ok) continue; X = P.x; Y = P.y - P.kt * .6; R = L.r * P.kt * .4; }
     if (X < -R || Y < -R || X > vw + R || Y > vh + R) continue;
     ctx.globalAlpha = .2 * dk + .04; ctx.drawImage(glowSprite(L.col), X - R, Y - R, 2 * R, 2 * R); ctx.globalAlpha = 1;
   }
@@ -624,15 +624,17 @@ cv.addEventListener('pointerdown', e => {
     const j = $('joy'); j.style.left = joy.ox + 'px'; j.style.top = joy.oy + 'px'; j.hidden = false; $('knob').style.transform = '';
     target = null; path = []; return;
   }
+  if (TP.on && TP.dragStart(e)) return;
   tapWorld(e);
 });
 cv.addEventListener('pointermove', e => {
+  if (TP.dragMove(e)) return;
   if (!joy || e.pointerId !== joy.id) return;
   const r = cv.getBoundingClientRect(); let dx = e.clientX - r.left - joy.ox, dy = e.clientY - r.top - joy.oy; const d = Math.hypot(dx, dy), max = 52;
   if (d > max) { dx *= max / d; dy *= max / d; }
   joy.dx = dx / max; joy.dy = dy / max; $('knob').style.transform = `translate(${dx}px, ${dy}px)`;
 });
-function endJoy(e) { if (joy && e.pointerId === joy.id) { joy = null; $('joy').hidden = true; } }
+function endJoy(e) { if (TP.dragEnd(e)) return; if (joy && e.pointerId === joy.id) { joy = null; $('joy').hidden = true; } }
 cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
 const atkBtn = $('bAttack');
 atkBtn.addEventListener('pointerdown', e => { e.preventDefault(); attackHeld = true; attack(performance.now()); });
