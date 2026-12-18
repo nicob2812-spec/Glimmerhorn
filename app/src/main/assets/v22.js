@@ -18,7 +18,7 @@ function x22() { const sb = me.v20.sb; if (!sb.x22 || typeof sb.x22 !== 'object'
     } catch (e) {}
     return r;
   };
-  setTimeout(() => { try { if (!local.get('news24') && lvlInfo(me.xp).l >= 2) addSys('Neu in 1.0.24: Figuren, Bäume und Felsen sind jetzt echte 3D-Körper, das Land hat Hügel und es gibt Himmel und Schatten. Wische rechts zum Drehen, hoch und runter zum Neigen der Kamera. Umschalten unter Menü → Optionen → Ansicht.'); local.set('news24', 1); } catch (e) {} }, 6000);
+  setTimeout(() => { try { if (!local.get('news25') && lvlInfo(me.xp).l >= 2) addSys('Neu in 1.0.25: Helden, Gegner, Kreaturen, Bäume und Häuser sind jetzt echte 3D-Modelle. Wische rechts zum Drehen und Neigen der Kamera.'); local.set('news25', 1); } catch (e) {} }, 6000);
 }
 
 // ---------- Pfeil nach oben an Teilen, die besser sind als das Angelegte ----------

@@ -139,7 +139,7 @@ const TP = (() => {
   T.begin = function (now) {
     if (inG) { ctx = rctx; vw = rw; vh = rh; inG = false; }
     if (inCell) { ax.restore(); inCell = false; ctx = rctx; }
-    rctx = ctx; rw = vw; rh = vh; hn = 0; last = null; cells = 0; bigs = 0; bills = []; objs = new Map(); vobjs = new Map(); texts = []; cur = null;
+    rctx = ctx; rw = vw; rh = vh; hn = 0; last = null; cells = 0; bigs = 0; bills = []; objs = new Map(); vobjs = new Map(); texts = []; cur = null; T.later = [];
     camSetup(now);
     bx0 = Math.floor(me.x) - RAD; by0 = Math.floor(me.y) - RAD;
     const B = NT * TS; if (G.width !== B) { G.width = B; G.height = B; }
@@ -216,6 +216,7 @@ const TP = (() => {
   function staticObj(it) {
     const o = it.o; let sp = OBJ[o]; if (!sp || !sp.c) return false;
     if (scene === 'world' && window.objVar) { const v = objVar(o, it.x, it.ty); if (v) sp = v; }
+    if (typeof M3D !== 'undefined' && M3D.claims(o, sp, it)) return true;
     const c = sp.c, w = c.width / TS, h = c.height / TS, cx = it.x + (sp.ox + c.width / 2) / TS, base = it.ty + Math.min(1, (sp.oy + c.height) / TS), a = [];
     const al = 1, hb = T.hgt(cx, base - .3);
     if (o === O.HOUSE) {
@@ -275,7 +276,7 @@ const TP = (() => {
     ctx = ax; ax.save(); ax.beginPath(); ax.rect(cl[0] + 1, cl[1] + 1, cl[2] - 2, cl[3] - 2); ax.clip();
     ax.setTransform(sc, 0, 0, sc, cl[0] + axp - sc * Xa, cl[1] + ayp - sc * Ya); ax.globalAlpha = 1; inCell = true;
     const ws = 1 / (TS * sc);
-    cur = { x: wx, z: y, ax: cl[0] + axp, ay: cl[1] + ayp, ws, x0: -Math.min(cw * sc, axp - 1), x1: Math.min(cw * sc, axp - 1), y0: -Math.min(up * sc, ayp - 1), y1: Math.min(dn * sc, cl[3] - ayp - 1), k: it.k };
+    cur = { x: wx, z: y, ax: cl[0] + axp, ay: cl[1] + ayp, ws, x0: -Math.min(cw * sc, axp - 1), x1: Math.min(cw * sc, axp - 1), y0: -Math.min(up * sc, ayp - 1), y1: Math.min(dn * sc, cl[3] - ayp - 1), k: it.k, it, sc };
     bills.push(cur);
     last = { x: wx, y, Xa, Ya };
     return false;
@@ -392,6 +393,7 @@ const TP = (() => {
     if (bills.length) {
       texOf(AT, true); gl.uniform2f(loc.fl, 0, 1); const a = [], s0 = scene === 'dungeon' ? .45 : 1;
       for (const b of bills) {
+        if (b.model) continue;
         const u0 = (b.ax + b.x0) / AT.width, u1 = (b.ax + b.x1) / AT.width, v1 = b.ay / AT.height, v0 = (b.ay + b.y0) / AT.height, hh = -b.y0 * b.ws * s0;
         const ax0 = b.x + tnx * b.x0 * b.ws, az0 = b.z + tnz * b.x0 * b.ws, ax1 = b.x + tnx * b.x1 * b.ws, az1 = b.z + tnz * b.x1 * b.ws, ox = SH[0] * hh, oz = SH[1] * hh + (s0 < 1 ? 0 : 0);
         const y0 = T.hgt(ax0, az0) + .03, y1 = T.hgt(ax1, az1) + .03, y2 = T.hgt(ax0 + ox, az0 + oz) + .03, y3 = T.hgt(ax1 + ox, az1 + oz) + .03;
@@ -399,14 +401,17 @@ const TP = (() => {
       }
       drawArr(a); gl.uniform2f(loc.fl, 0, 0);
     }
+    const env = { M, eye, F, R, SUN, SH, fog, cutv, fr: [dist + RAD * .45, dist + RAD - 3.5], now, world: scene === 'world', bx0, by0, NT };
+    if (typeof M3D !== 'undefined') { try { M3D.shadows(env); } catch (e) { console.error(e); } useSimple(now, fog, cutv); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.disable(gl.CULL_FACE); }
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.uniform2f(loc.fl, 1, 0);
     // Mauern
     if (scene !== 'world') { const a = cubes(); if (a.length) { texOf(atlas, (atlasAge++ % 600) === 0); drawArr(a); } }
     // Häuser und alles Ferne
     for (const [c, a] of objs) { texOf(c, false); drawArr(a); }
     gl.uniform2f(loc.fl, 0, 0);
+    if (typeof M3D !== 'undefined') { try { M3D.draw(env); } catch (e) { console.error(e); } useSimple(now, fog, cutv); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.disable(gl.CULL_FACE); }
     if (!vprog) { // ohne Körper-Programm: Tafeln wie früher
-      if (bills.length) { texOf(AT, false); const a = []; for (const b of bills) { const u0 = (b.ax + b.x0) / AT.width, u1 = (b.ax + b.x1) / AT.width, v0 = (b.ay + b.y0) / AT.height, v1 = (b.ay + b.y1) / AT.height; quad(a, b.x + R[0] * b.x0 * b.ws, -b.y1 * b.ws, b.z + R[2] * b.x0 * b.ws, b.x + R[0] * b.x1 * b.ws, -b.y0 * b.ws, b.z + R[2] * b.x1 * b.ws, u0, v0, u1, v1, 1, 0, 1); } drawArr(a); }
+      if (bills.length) { texOf(AT, false); const a = []; for (const b of bills) { if (b.model) continue; const u0 = (b.ax + b.x0) / AT.width, u1 = (b.ax + b.x1) / AT.width, v0 = (b.ay + b.y0) / AT.height, v1 = (b.ay + b.y1) / AT.height; quad(a, b.x + R[0] * b.x0 * b.ws, -b.y1 * b.ws, b.z + R[2] * b.x0 * b.ws, b.x + R[0] * b.x1 * b.ws, -b.y0 * b.ws, b.z + R[2] * b.x1 * b.ws, u0, v0, u1, v1, 1, 0, 1); } drawArr(a); }
       return;
     }
     // Körper: Bäume, Felsen, Dinge, dann Figuren
@@ -417,7 +422,7 @@ const TP = (() => {
     for (const [c, a] of vobjs) { texOf(c, false); gl.uniform2f(vl.ts, c.width, c.height); drawVol(a); }
     if (bills.length) {
       texOf(AT, false); gl.uniform2f(vl.ts, AT.width, AT.height); const a = [];
-      for (const b of bills) vbox(a, b.x, T.hgt(b.x, b.z), b.z, NX, NZ, b.ax, b.ay, b.ws, b.x0, b.x1, b.y0, b.y1, 9, b.x0, b.y0, b.x1, b.y1, 0, 1);
+      for (const b of bills) if (!b.model) vbox(a, b.x, T.hgt(b.x, b.z), b.z, NX, NZ, b.ax, b.ay, b.ws, b.x0, b.x1, b.y0, b.y1, 9, b.x0, b.y0, b.x1, b.y1, 0, 1);
       drawVol(a);
     }
     gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND);
@@ -429,6 +434,8 @@ const TP = (() => {
       ctx.font = t.font; ctx.textAlign = t.al; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = t.fill; ctx.strokeText(t.t, 0, 0); ctx.fillText(t.t, 0, 0);
     }
     ctx.textAlign = 'left';
+    for (const f of T.later) { const P = T.proj(f.x, f.z, f.h); if (!P.ok) continue; const s = clamp(P.k, .85, 1.15); ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * P.x, dpr * P.y); ctx.globalAlpha = 1; f.draw(ctx); }
+    ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
   T.map = T.mp = function () {
     if (inCell) { ax.restore(); inCell = false; }
@@ -437,6 +444,11 @@ const TP = (() => {
     T.at(me.y, null, me.x);
   };
   T.haze = function () {};
+  T.gl = gl; T.later = [];
+  // für m3d.js: aktuelle Figuren-Zelle und der Weltpunkt, an dem gerade gemalt wird (X, Y wie beim 2D-Zeichnen)
+  T.cell = () => inCell ? cur : null;
+  T.spot = function (X, Y) { const m = ax.getTransform(), dx = m.a * X + m.c * Y + m.e - cur.ax, dy = m.b * X + m.d * Y + m.f - cur.ay; return { x: cur.x + NZ * dx * cur.ws, z: cur.z - NX * dx * cur.ws, up: -dy * cur.ws, s: m.a / cur.sc }; };
+  T.probing = () => ctx === pr;
   T.screen = function () { if (inCell) { ax.restore(); inCell = false; } ctx = rctx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; };
   T.walls = function () {};
   // ---------- Antippen und Drehen ----------
