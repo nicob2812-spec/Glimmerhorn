@@ -30,6 +30,7 @@ const _drawF = draw;
 draw = function (now) {
   const r = _drawF.apply(this, arguments);
   if (COMBO.n >= 3 && now - COMBO.last < 2600) {
+    if (TP.on) TP.at(me.y);
     const cam = camera(), z = cam.zoom, X = me.x * cam.s - cam.cx + 34 * z, Y = me.y * cam.s - cam.cy - 44 * z;
     const pop = 1 + Math.max(0, .35 - (now - COMBO.pop) / 300), fade = Math.min(1, (2600 - (now - COMBO.last)) / 600);
     const col = COMBO.n >= 30 ? '#ff5cf0' : COMBO.n >= 15 ? '#ff8a3a' : '#ffd23a';

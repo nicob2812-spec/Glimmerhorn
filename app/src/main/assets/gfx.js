@@ -149,6 +149,7 @@ new ResizeObserver(resize).observe(gameEl);
 resize();
 function shake(amp, ms) { shakeAmp = Math.max(shakeAmp, amp); shakeUntil = Math.max(shakeUntil, performance.now() + ms); }
 function camera() {
+  if (typeof TP !== 'undefined' && TP.on) return TP.cam();
   const zoom = clamp(Math.min(vw, vh) / 390, .9, 1.4) * (window.__zoom || 1), s = TS * zoom;
   let cx = me.x * s - vw / 2, cy = me.y * s - vh / 2;
   cx = MW * s > vw ? clamp(cx, 0, MW * s - vw) : (MW * s - vw) / 2;

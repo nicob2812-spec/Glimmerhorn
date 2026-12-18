@@ -133,16 +133,7 @@ function renderHome() {
     body.append(grid);
   } else {
     if (!homeHas('truhe')) { body.append(el('p', 'muted', 'Stell eine Truhe auf, dann kannst du hier Ausrüstung lagern.')); return; }
-    body.append(el('p', 'muted', `Truhe ${me.home.store.length} / 48 · Tasche ${me.inv.length} / ${INV_MAX}`));
-    const col = (title, list, to, toMax, label) => {
-      body.append(el('h3', null, title));
-      const row = el('div', 'row');
-      if (!list.length) row.append(el('span', 'muted', 'leer'));
-      list.forEach((it, i) => { const b = el('button', 'btn small r' + it.r, `${itemName(it)} · ${RARITY[it.r]}`); b.title = label; b.addEventListener('click', () => { if (to.length >= toMax) { toast('Dort ist kein Platz mehr.'); return; } to.push(list.splice(i, 1)[0]); dirty(); renderHome(); }); row.append(b); });
-      body.append(row);
-    };
-    col('In der Truhe (antippen: in die Tasche)', me.home.store, me.inv, INV_MAX, 'In die Tasche');
-    col('In der Tasche (antippen: in die Truhe)', me.inv, me.home.store, 48, 'In die Truhe');
+    chestUI(body, { store: me.home.store, max: 72, name: 'Truhe' });
   }
 }
 function sleep() {
@@ -443,6 +434,7 @@ drawLighting = function (now, cam, dk) {
   if (scene === 'world' && ev) {
     const spots = ev === 'winter' ? [[CX + 4.5, CY + 3.2]] : [[CX - 3.5, CY - 1.2], [CX + 4.5, CY + 1.4], [CX - 1.5, CY + 4.6], [EV_POS.x + 1.2, EV_POS.y + .4]];
     for (const [wx, wy] of spots) {
+      if (TP.on) TP.at(wy);
       const X = wx * s - cam.cx, Y = wy * s - cam.cy; if (X < -80 || Y < -120 || X > vw + 80 || Y > vh + 40) continue;
       if (ev === 'winter') {
         const r = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(X + a * z * 2, Y + b * z * 2, w * z * 2, h * z * 2); };
@@ -456,13 +448,14 @@ drawLighting = function (now, cam, dk) {
       }
     }
   }
+  if (TP.on) TP.screen();
   const r = _drawLightingL.apply(this, arguments);
   if (scene === 'world' && ev === 'winter' && curBiome !== BI.DESERT && curBiome !== BI.LAIR && !$('game').classList.contains('gfxlow')) {
     ctx.fillStyle = 'rgba(230,240,255,.05)'; ctx.fillRect(0, 0, vw, vh);
     if (Math.random() < .6) spawnPart('psnow', cam.cx / s + Math.random() * vw / s, cam.cy / s - .5, { vx: rnd(-.3, .3), vy: rnd(.8, 1.6), life: vh / s / 1.1 });
   }
   if (scene === 'world' && ev === 'halloween' && DI.dk > .3) { ctx.fillStyle = `rgba(120,50,0,${.08 * DI.dk})`; ctx.fillRect(0, 0, vw, vh); }
-  if (scene === 'world') drawBobber(now, cam);
+  if (scene === 'world') { if (TP.on && fishing) TP.at(me.y); drawBobber(now, cam); if (TP.on) TP.screen(); }
   return r;
 };
 const _drawParticlesL = drawParticles;
@@ -471,6 +464,7 @@ drawParticles = function (now, cam) {
   const s = cam.s, z = cam.zoom;
   for (const p of parts) {
     if (p.k !== 'psnow') continue;
+    if (TP.on) TP.at(p.y);
     const X = p.x * s - cam.cx + Math.sin(now / 500 + p.seed * 9) * 6 * z, Y = p.y * s - cam.cy;
     ctx.fillStyle = 'rgba(255,255,255,.85)'; const w = (p.seed > .7 ? 2.5 : 1.6) * z; ctx.fillRect(X, Y, w, w);
   }

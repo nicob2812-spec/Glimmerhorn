@@ -2,12 +2,13 @@
 const $ = id => document.getElementById(id);
 // ================= Zeichnen =================
 function draw(now) {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const tp = TP.on && TP.begin(now);
+  if (!tp) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  const cam = camera(), s = cam.s, z = cam.zoom, world = scene === 'world';
-  if (!(typeof GC !== 'undefined' && GC.on && now > shakeUntil && MW * s >= vw && MH * s >= vh)) { ctx.fillStyle = world ? '#2f6f9f' : '#0b0807'; ctx.fillRect(0, 0, vw, vh); }
-  const x0 = Math.max(0, Math.floor(cam.cx / s)), y0 = Math.max(0, Math.floor(cam.cy / s));
-  const x1 = Math.min(MW - 1, Math.ceil((cam.cx + vw) / s)), y1 = Math.min(MH - 1, Math.ceil((cam.cy + vh) / s));
+  let cam = tp ? TP.gcam : camera(); const s = cam.s, z = cam.zoom, world = scene === 'world';
+  if (!tp && !(typeof GC !== 'undefined' && GC.on && now > shakeUntil && MW * s >= vw && MH * s >= vh)) { ctx.fillStyle = world ? '#2f6f9f' : '#0b0807'; ctx.fillRect(0, 0, vw, vh); }
+  let x0 = Math.max(0, Math.floor(cam.cx / s)), y0 = Math.max(0, Math.floor(cam.cy / s));
+  let x1 = Math.min(MW - 1, Math.ceil((cam.cx + vw) / s)), y1 = Math.min(MH - 1, Math.ceil((cam.cy + vh) / s));
   const t0 = now / 1000;
   const cached = window.groundLayer && groundLayer(cam, x0, y0, x1, y1, world);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -25,27 +26,18 @@ function draw(now) {
   if (window.afterGround) afterGround(cam, now, x0, y0, x1, y1, world);
   if (window.afterGround2) afterGround2(cam, now);
   for (const e of effects) if (e.k === 'dust') { const age = (now - e.t) / 400; if (age > 1) continue; ctx.fillStyle = `rgba(200,180,140,${.5 * (1 - age)})`; ctx.beginPath(); ctx.arc(e.x * s - cam.cx - 3 * z, e.y * s - cam.cy - age * 4, (2 + age * 4) * z, 0, Math.PI * 2); ctx.fill(); }
-  for (const d of drops) {
-    const X = d.x * s - cam.cx, Y = d.y * s - cam.cy, bob = Math.sin(now / 250 + d.x) * 2;
-    if (d.k === 'g') { circ(ctx, X, Y + bob, 6 * z, '#e2b33c'); circ(ctx, X - 2 * z, Y + bob - 2 * z, 2 * z, '#fff3b8'); }
-    else if (d.k === 'p') ctx.drawImage(iconImg('p'), X - 10 * z, Y - 12 * z + bob, 20 * z, 20 * z);
-    else {
-      const col = ['#d8dde2', '#4ea3ff', '#b56cf0', '#f0a630', '#ff5c7a'][d.it.r] || '#ffffff';
-      if (d.it.r >= 1) { const gr = ctx.createLinearGradient(0, Y - 90 * z, 0, Y); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, col); ctx.save(); ctx.globalAlpha = (.25 + .15 * Math.sin(now / 200)) * (d.it.r >= 2 ? 1.6 : .8); ctx.fillStyle = gr; ctx.fillRect(X - 5 * z, Y - 90 * z, 10 * z, 90 * z); ctx.restore(); }
-      ctx.save(); ctx.globalAlpha = .35 + .2 * Math.sin(now / 200); circ(ctx, X, Y, 14 * z, col); ctx.restore();
-      ctx.drawImage(iconImg(d.it.s, d.it.t), X - 11 * z, Y - 13 * z + bob, 22 * z, 22 * z);
-    }
-  }
+  if (!tp) for (const d of drops) drawDrop(d, d.x * s - cam.cx, d.y * s - cam.cy, z, now);
   if (path.length && target == null) { const e = path[path.length - 1]; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.strokeRect(e.x * s - cam.cx + 4, e.y * s - cam.cy + 4, s - 8, s - 8); }
   for (const t of teles) {
-    const X = t.x * s - cam.cx, Y = t.y * s - cam.cy, R = t.r * s, k = clamp((now - t.born) / (t.at - t.born), 0, 1);
-    ctx.save(); ctx.fillStyle = `rgba(220,40,30,${.18 + .12 * Math.sin(now / 60)})`; ctx.beginPath(); ctx.ellipse(X, Y, R, R * .6, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,70,40,.35)'; ctx.beginPath(); ctx.ellipse(X, Y, R * k, R * .6 * k, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,90,60,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(X, Y, R, R * .6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    const X = t.x * s - cam.cx, Y = t.y * s - cam.cy, R = t.r * s, k = clamp((now - t.born) / (t.at - t.born), 0, 1); const ry = tp ? 1 : .6;
+    ctx.save(); ctx.fillStyle = `rgba(220,40,30,${.18 + .12 * Math.sin(now / 60)})`; ctx.beginPath(); ctx.ellipse(X, Y, R, R * ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,70,40,.35)'; ctx.beginPath(); ctx.ellipse(X, Y, R * k, R * ry * k, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,90,60,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(X, Y, R, R * ry, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   }
   // Tiefensortierung
   const list = [];
-  for (let y = y0; y <= Math.min(MH - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 2); x <= x1; x++) {
+  if (tp) { cam = TP.ground(now); [x0, y0, x1, y1] = TP.box; for (const d of drops) if (TP.vis(d.x, d.y)) list.push({ y: d.y, k: 'd', d }); }
+  for (let y = y0; y <= Math.min(MH - 1, y1 + 3); y++) for (let x = tp ? Math.max(0, TP.rowX0(y)) : Math.max(0, x0 - 2), xe = tp ? Math.min(MW - 1, TP.rowX1(y)) : x1; x <= xe; x++) {
     const o = OB[idx(x, y)]; if (!o || o === O.HPART || o === O.SPART || o === O.TPART) continue;
     list.push({ y: o === O.HOUSE ? y + 2 : (o === O.BONES || o === O.MUSH || o === O.FLOWERBED || o === O.DBONES || o === O.PORTAL) ? y + .2 : o === O.TORCH ? y + .9 : y + 1, k: 'o', o, x, ty: y });
   }
@@ -59,12 +51,15 @@ function draw(now) {
   }
   for (const c of critters) list.push({ y: c.y, k: 'cr', c });
   if (window.extraEnts) window.extraEnts(list, x0, y0, x1, y1, world);
-  for (const m of viewMonsters()) { const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; if (X > -160 && Y > -200 && X < vw + 160 && Y < vh + 80) list.push({ y: m.y, k: 'm', m }); }
+  if (tp) TP.walls(list);
+  for (const m of viewMonsters()) { const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; if (tp ? TP.vis(m.x, m.y, 3) : (X > -160 && Y > -200 && X < vw + 160 && Y < vh + 80)) list.push({ y: m.y, k: 'm', m }); }
   if (me.pet && !(window.monFollow && window.monFollow())) list.push({ y: pet.y, k: 'pet' });
   list.push({ y: me.y, k: 'me' });
   list.sort((a, b) => a.y - b.y);
   const heads = [];
   for (const it of list) {
+    if (tp) { TP.heads(heads); TP.at(it.y, it); }
+    if (it.k === 'd') { drawDrop(it.d, it.d.x * s - cam.cx, it.d.y * s - cam.cy, z, now); continue; }
     if (it.k === 'o') {
       let X = Math.floor(it.x * s - cam.cx), Y = Math.floor(it.ty * s - cam.cy);
       if (DYN.has(it.o)) { drawDyn(it.o, X, Y, s, z, now, it.x, it.ty); continue; }
@@ -86,7 +81,7 @@ function draw(now) {
     else if (it.k === 'pf') drawFox(it.p.px * s - cam.cx, it.p.py * s - cam.cy, z, it.p.pface || 1, it.p.pmoving, now);
     else if (it.k === 'p') {
       const p = it.p, X = p.x * s - cam.cx, Y = p.y * s - cam.cy;
-      if (X < -60 || Y < -80 || X > vw + 60 || Y > vh + 60) continue;
+      if (tp ? !TP.vis(p.x, p.y, 2) : (X < -60 || Y < -80 || X > vw + 60 || Y > vh + 60)) continue;
       if (p.rd) { drawHorse(X, Y, z, p.dir === 3 ? -1 : 1, p.moving, now); drawKnight(X, Y - 11 * z, z, { ...p, moving: false }, now); }
       else drawKnight(X, Y, z, p, now);
       heads.push({ X, Y: Y - (p.rd ? 11 * z : 0), label: `${p.nick}  ${p.lvl}`, hp: p.hpPct, id: it.id, z });
@@ -99,17 +94,23 @@ function draw(now) {
       { const ml = window.myLabel ? window.myLabel() : ''; if (ml) heads.push({ X, Y: KY, label: ml, mine: true, id: 'me', z }); }
     }
   }
+  if (tp) { TP.heads(heads); TP.map(); }
   // Ausholen der Gegner: Ring zieht sich zusammen, dann kommt der Schlag
   for (const m of viewMonsters()) if (m.wind && now < m.wind) {
+    if (tp) TP.at(m.y);
     const X = m.x * s - cam.cx, Y = m.y * s - cam.cy, k = clamp(1 - (m.wind - now) / windMs(m), 0, 1), R = (BOSS(m.t) ? 30 : 13) * z * (1.5 - .5 * k);
     ctx.strokeStyle = `rgba(255,${Math.round(210 - 150 * k)},70,${.35 + .6 * k})`; ctx.lineWidth = (1.5 + 1.5 * k) * z; ctx.beginPath(); ctx.ellipse(X, Y, R, R * .38, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  if (target != null) { const m = findMon(target); if (m) { const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; ctx.strokeStyle = 'rgba(255,90,70,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, (BOSS(m.t) ? 26 : 12) * z, (BOSS(m.t) ? 8 : 4) * z, 0, 0, Math.PI * 2); ctx.stroke(); } }
+  if (target != null) { const m = findMon(target); if (m) { if (tp) TP.at(m.y); const X = m.x * s - cam.cx, Y = m.y * s - cam.cy; ctx.strokeStyle = 'rgba(255,90,70,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, (BOSS(m.t) ? 26 : 12) * z, (BOSS(m.t) ? 8 : 4) * z, 0, 0, Math.PI * 2); ctx.stroke(); } }
   // Projektile
-  for (const p of projs) { const X = p.x * s - cam.cx, Y = p.y * s - cam.cy; circ(ctx, X, Y, 9 * z, 'rgba(255,140,40,.35)'); circ(ctx, X, Y, 6 * z, '#e8541d'); circ(ctx, X, Y, 4 * z, '#f39c12'); circ(ctx, X - z, Y - z, 2 * z, '#ffe27a'); }
+  for (const p of projs) { if (tp) TP.at(p.y); const X = p.x * s - cam.cx, Y = p.y * s - cam.cy; circ(ctx, X, Y, 9 * z, 'rgba(255,140,40,.35)'); circ(ctx, X, Y, 6 * z, '#e8541d'); circ(ctx, X, Y, 4 * z, '#f39c12'); circ(ctx, X - z, Y - z, 2 * z, '#ffe27a'); }
+  if (tp) TP.mp();
   drawEffects(now, cam);
+  if (tp) TP.mp();
   drawParticles(now, cam);
+  if (tp) TP.mp();
   for (const bd of birds) { const X = bd.x * s - cam.cx, Y = bd.y * s - cam.cy, wing = Math.sin(now / 80 + bd.seed * 9) * 4 * z; ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(X - 3 * z, Y + 30 * z, 6 * z, 2 * z); ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 1.8 * z; ctx.beginPath(); ctx.moveTo(X - 6 * z, Y - wing); ctx.lineTo(X, Y); ctx.lineTo(X + 6 * z, Y - wing); ctx.stroke(); }
+  if (tp) TP.screen();
   const rain = raining() && curBiome !== BI.DESERT && curBiome !== BI.LAIR && curBiome !== BI.VULKAN && curBiome !== BI.DUNES && curBiome !== BI.FROST && curBiome !== BI.CRYSTAL;
   if (world && (curBiome === BI.SWAMP || (curBiome === BI.RUINS && DI.night))) for (let i = 0; i < 7; i++) {
     const fx = ((hash(i + 1) * vw * 1.6 + t0 * (8 + i * 3)) % (vw * 1.6)) - vw * .3, fy = hash(i + 50) * vh, fr = 120 + hash(i + 90) * 140;
@@ -123,12 +124,14 @@ function draw(now) {
     for (let i = 0; i < 110; i++) { const sp = .8 + hash(i + 7) * .5, x = ((hash(i) * vw * 1.2 + t0 * 140 * sp) % (vw * 1.2)) - vw * .1, y = (hash(i + 99) * vh + t0 * 720 * sp) % (vh + 20) - 10; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 12); }
     ctx.stroke();
   }
+  if (tp) TP.screen();
   drawLighting(now, cam, Math.min(.8, DI.dk + (rain ? .14 : 0)));
+  if (tp) TP.screen();
   for (const h of heads) {
     ctx.font = `700 ${10.5 * h.z}px "Pixelify Sans", monospace`; ctx.textAlign = 'center';
     const tw = ctx.measureText(h.label).width, ty = h.Y - 62 * h.z;
     // Namensschilder nur in der Nähe zeigen, sonst wird die Welt zugekleistert
-    const hd = Math.hypot(h.X - (me.x * s - cam.cx), h.Y - (me.y * s - cam.cy)) / s;
+    const hd = h.hd != null ? h.hd : Math.hypot(h.X - (me.x * s - cam.cx), h.Y - (me.y * s - cam.cy)) / s;
     if (hd < (h.villager ? 4 : h.npc ? 6.5 : h.sign ? 8 : h.mine ? 99 : 9)) {
       ctx.fillStyle = h.sign ? 'rgba(80,40,120,.85)' : h.npc ? 'rgba(120,80,20,.85)' : h.villager ? 'rgba(60,60,60,.6)' : h.mine ? 'rgba(140,58,47,.9)' : 'rgba(16,20,18,.7)';
       const px = h.X - tw / 2 - 5, py = ty - 10.5 * h.z, pw = tw + 10, ph = 14 * h.z;
@@ -148,18 +151,32 @@ function draw(now) {
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i], age = (now - f.t) / 1000;
     if (age > 1) { floats.splice(i, 1); continue; }
+    if (tp) TP.at(f.y, null, true);
     const X = f.x * s - cam.cx, Y = f.y * s - cam.cy - age * 30, pop = f.big ? 1 + Math.max(0, .22 - age) * 4 : 1 + Math.max(0, .12 - age) * 3;
     ctx.font = `700 ${(f.big ? 17 : 13) * z * pop}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.globalAlpha = 1 - age * age;
     ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = f.big ? 4 : 3; ctx.lineJoin = 'round'; ctx.strokeText(f.txt, X, Y); ctx.fillStyle = f.col; ctx.fillText(f.txt, X, Y); ctx.globalAlpha = 1;
   }
+  if (tp) TP.screen();
   const hpR = me.hp / ST.maxHp;
   if (!me.dead && hpR < .3) { const a = (.3 - hpR) / .3 * (.45 + .2 * Math.sin(now / 160)); const gr = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * .3, vw / 2, vh / 2, Math.max(vw, vh) * .7); gr.addColorStop(0, 'rgba(160,0,0,0)'); gr.addColorStop(1, `rgba(160,0,0,${a})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
+}
+function drawDrop(d, X, Y, z, now) {
+  const bob = Math.sin(now / 250 + d.x) * 2;
+    if (d.k === 'g') { circ(ctx, X, Y + bob, 6 * z, '#e2b33c'); circ(ctx, X - 2 * z, Y + bob - 2 * z, 2 * z, '#fff3b8'); }
+    else if (d.k === 'p') ctx.drawImage(iconImg('p'), X - 10 * z, Y - 12 * z + bob, 20 * z, 20 * z);
+    else {
+      const col = ['#d8dde2', '#4ea3ff', '#b56cf0', '#f0a630', '#ff5c7a'][d.it.r] || '#ffffff';
+      if (d.it.r >= 1) { const gr = ctx.createLinearGradient(0, Y - 90 * z, 0, Y); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, col); ctx.save(); ctx.globalAlpha = (.25 + .15 * Math.sin(now / 200)) * (d.it.r >= 2 ? 1.6 : .8); ctx.fillStyle = gr; ctx.fillRect(X - 5 * z, Y - 90 * z, 10 * z, 90 * z); ctx.restore(); }
+      ctx.save(); ctx.globalAlpha = .35 + .2 * Math.sin(now / 200); circ(ctx, X, Y, 14 * z, col); ctx.restore();
+      ctx.drawImage(iconImg(d.it.s, d.it.t), X - 11 * z, Y - 13 * z + bob, 22 * z, 22 * z);
+    }
 }
 function drawEffects(now, cam) {
   const s = cam.s, z = cam.zoom;
   for (let i = effects.length - 1; i >= 0; i--) {
     const e = effects[i], dur = { puff: 700, slash: 450, sparkle: 600, spark: 300, dust: 400, pillar: 1300, fish: 950, coins: 500, heal: 900, boom: 450, whirl: 420, frost: 650, ghost: 260 }[e.k] || 500, age = (now - e.t) / dur;
     if (age > 1) { effects.splice(i, 1); continue; }
+    if (TP.on) TP.at(e.y);
     const X = e.x * s - cam.cx, Y = e.y * s - cam.cy;
     if (e.k === 'puff') { const n = e.big ? 22 : 10; for (let k = 0; k < n; k++) { const a = k / n * 6.28, d = age * (e.big ? 70 : 26) * z; ctx.fillStyle = `rgba(230,225,215,${.85 * (1 - age)})`; ctx.fillRect(X + Math.cos(a) * d - 3, Y - 8 * z + Math.sin(a) * d * .6 - 3, 7 * z * (1 - age * .5), 7 * z * (1 - age * .5)); } }
     else if (e.k === 'slash') { ctx.strokeStyle = `rgba(255,80,60,${1 - age})`; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(X - 9 * z, Y - 22 * z); ctx.lineTo(X + 9 * z, Y - 8 * z); ctx.stroke(); }
@@ -178,6 +195,7 @@ function drawEffects(now, cam) {
 function drawParticles(now, cam) {
   const s = cam.s, z = cam.zoom;
   for (const p of parts) {
+    if (TP.on) TP.at(p.y);
     const age = (now - p.t0) / 1000, X = p.x * s - cam.cx, Y = p.y * s - cam.cy, fade = Math.min(1, age * 2, (p.life - age) * 2);
     if (X < -20 || Y < -20 || X > vw + 20 || Y > vh + 20) continue;
     ctx.globalAlpha = clamp(fade, 0, 1);
@@ -209,7 +227,8 @@ function drawLighting(now, cam, dk) {
   l.fillStyle = scene === 'dungeon' ? `rgba(6,4,10,${dk})` : `rgba(10,14,42,${dk})`; l.fillRect(0, 0, LW, LH);
   l.globalCompositeOperation = 'destination-out';
   const hole = (wx, wy, r, a) => {
-    const X = (wx * s - cam.cx) * q, Y = (wy * s - cam.cy) * q, R = r * s * q;
+    let X = (wx * s - cam.cx) * q, Y = (wy * s - cam.cy) * q, R = r * s * q;
+    if (TP.on) { const P = TP.proj(wx, wy + .5); if (!P.ok) return; X = P.x * q; Y = (P.y - P.kt * .9) * q; R = r * P.kt * q * 1.3; }
     if (X < -R || Y < -R || X > LW + R || Y > LH + R) return;
     l.globalAlpha = a; l.drawImage(glowSprite('0,0,0', .6), X - R, Y - R, 2 * R, 2 * R); l.globalAlpha = 1;
   };
@@ -227,11 +246,12 @@ function drawLighting(now, cam, dk) {
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(lightCv, 0, 0, vw, vh);
   ctx.globalCompositeOperation = 'lighter';
   for (const L of LIGHTS) {
-    const X = L.x * s - cam.cx, Y = L.y * s - cam.cy, R = L.r * s * .55;
+    let X = L.x * s - cam.cx, Y = L.y * s - cam.cy, R = L.r * s * .55;
+    if (TP.on) { const P = TP.proj(L.x, L.y + .5); if (!P.ok) continue; X = P.x; Y = P.y - P.kt * .9; R = L.r * P.kt * .6; }
     if (X < -R || Y < -R || X > vw + R || Y > vh + R) continue;
     ctx.globalAlpha = .2 * dk + .04; ctx.drawImage(glowSprite(L.col), X - R, Y - R, 2 * R, 2 * R); ctx.globalAlpha = 1;
   }
-  for (const p of parts) if (p.glow) circ(ctx, p.x * s - cam.cx, p.y * s - cam.cy, 3 * cam.zoom, p.k === 'wisp' ? 'rgba(140,210,255,.5)' : 'rgba(255,200,120,.45)');
+  if (!TP.on) for (const p of parts) if (p.glow) circ(ctx, p.x * s - cam.cx, p.y * s - cam.cy, 3 * cam.zoom, p.k === 'wisp' ? 'rgba(140,210,255,.5)' : 'rgba(255,200,120,.45)');
   ctx.restore();
 }
 function drawBubble(X, Y, text, z) {
@@ -587,6 +607,7 @@ window.addEventListener('blur', () => { keys.clear(); attackHeld = false; joy = 
 function tapWorld(e) {
   if (me.dead) return;
   const r = cv.getBoundingClientRect(), cam = camera();
+  if (TP.on) return TP.tap(e.clientX - r.left, e.clientY - r.top);
   const wx = (e.clientX - r.left + cam.cx) / cam.s, wy = (e.clientY - r.top + cam.cy) / cam.s;
   let best = null, bd = 9;
   for (const m of viewMonsters()) { const lim = BOSS(m.t) ? 2.6 : 1, d = Math.hypot(m.x - wx, m.y - (BOSS(m.t) ? 1.2 : .5) - wy); if (d < lim && d < bd) { bd = d; best = m; } }

@@ -646,6 +646,7 @@ drawParticles = function (now, cam) {
   const s = cam.s;
   for (let i = bolts.length - 1; i >= 0; i--) {
     const b = bolts[i], k = (now - b.t) / 260; if (k > 1) { bolts.splice(i, 1); continue; }
+    if (TP.on) TP.at(b.y0 + (b.y1 - b.y0) * k);
     const x = (b.x0 + (b.x1 - b.x0) * k) * s - cam.cx, y = (b.y0 + (b.y1 - b.y0) * k) * s - cam.cy - Math.sin(k * Math.PI) * 14 * cam.zoom;
     const col = { arrow: '#e8e2cf', frost: '#9fdcff', ghost: '#9fe0b0', arcane: '#c070ff' }[b.k];
     if (b.k === 'arrow') { const a = Math.atan2(b.y1 - b.y0, b.x1 - b.x0); ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-8 * cam.zoom, -.7 * cam.zoom, 12 * cam.zoom, 1.4 * cam.zoom); ctx.fillStyle = col; ctx.fillRect(4 * cam.zoom, -1.5 * cam.zoom, 3 * cam.zoom, 3 * cam.zoom); ctx.restore(); }
