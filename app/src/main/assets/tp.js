@@ -13,7 +13,7 @@ const TP = (() => {
   const CELL = 128, COLS = 16, ROWS = 8;
   const glc = document.createElement('canvas'); glc.id = 'gl3'; glc.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none';
   cv.parentNode.insertBefore(glc, cv);
-  let gl = null; try { gl = glc.getContext('webgl', { alpha: false, antialias: false, depth: true, premultipliedAlpha: true }); } catch (e) {}
+  let gl = null; try { gl = glc.getContext('webgl', { alpha: false, antialias: false, depth: true, stencil: true, premultipliedAlpha: true }); } catch (e) {}
   let prog, loc = {}, vbuf, vprog, vl = {}, FD = false;
   if (gl) {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('shader', gl.getShaderInfoLog(o)); return o; };

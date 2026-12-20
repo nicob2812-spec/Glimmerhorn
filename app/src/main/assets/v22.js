@@ -18,7 +18,7 @@ function x22() { const sb = me.v20.sb; if (!sb.x22 || typeof sb.x22 !== 'object'
     } catch (e) {}
     return r;
   };
-  setTimeout(() => { try { if (!local.get('news26') && lvlInfo(me.xp).l >= 2) addSys('Neu in 1.0.26: Figuren mit runden Formen, Gesichtern und Gelenken, schöneres Licht, Zäune, Brunnen, Stände und Gras als 3D-Modelle.'); local.set('news26', 1); } catch (e) {} }, 6000);
+  setTimeout(() => { try { if (!local.get('news27') && lvlInfo(me.xp).l >= 2) addSys('Neu in 1.0.27: Gegner und Kreaturen sehen jetzt aus wie ihre Vorbilder (Drachen, Golems, Kröten, Spinnen, Geister ...), dazu Laternen, Lagerfeuer, Schreine und Truhen als 3D-Modelle.'); local.set('news27', 1); } catch (e) {} }, 6000);
 }
 
 // ---------- Pfeil nach oben an Teilen, die besser sind als das Angelegte ----------

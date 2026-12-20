@@ -8,11 +8,11 @@ const M3D = (() => {
   if (!gl) { X.claims = () => false; X.shadows = X.draw = () => {}; return X; }
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('m3d shader', gl.getShaderInfoLog(o)); return o; };
   const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute vec2 e;uniform mat4 m;uniform mat4 w;uniform vec3 pal[9];uniform vec3 sun;uniform float t;uniform mediump vec4 fx;uniform vec3 eye;uniform float by;varying vec3 vC;varying float vD;void main(){vec4 q=w*vec4(p,1.);q.x+=sin(t*1.3+q.x*.7+q.z*.3)*.07*e.y;vec3 N=normalize((w*vec4(n,0.)).xyz);vec3 V=normalize(eye-q.xyz);float rim=pow(1.-max(dot(N,V),0.),3.)*.22;float ao=mix(.7,1.,clamp((q.y-by)/.45,0.,1.));vec3 li=mix(vec3(.5,.47,.45),vec3(.66,.72,.8),N.y*.5+.5)+vec3(.56,.52,.44)*max(dot(N,sun),0.)+rim;vec3 col=pal[int(e.x+.5)]*c*li*ao;vC=mix(col,vec3(1.),fx.x);gl_Position=m*q;vD=gl_Position.w;}'));
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute vec2 e;uniform mat4 m;uniform mat4 w;uniform vec3 pal[9];uniform vec3 sun;uniform float t;uniform mediump vec4 fx;uniform vec3 eye;uniform float by;uniform vec3 shv;varying vec3 vC;varying float vD;void main(){vec4 q=w*vec4(p,1.);q.x+=sin(t*1.3+q.x*.7+q.z*.3)*.07*e.y;if(shv.z>.5&&fx.y>.5){float dd=q.y-e.x;q.x+=shv.x*dd;q.z+=shv.y*dd;q.y=e.x+.05;}vec3 N=normalize((w*vec4(n,0.)).xyz);vec3 V=normalize(eye-q.xyz);float rim=pow(1.-max(dot(N,V),0.),3.)*.22;float ao=mix(.7,1.,clamp((q.y-by)/.45,0.,1.));vec3 li=mix(vec3(.5,.47,.45),vec3(.66,.72,.8),N.y*.5+.5)+vec3(.56,.52,.44)*max(dot(N,sun),0.)+rim;vec3 col=pal[shv.z>.5?8:int(e.x+.5)]*c*li*ao;vC=mix(col,vec3(1.),fx.x);gl_Position=m*q;vD=gl_Position.w;}'));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;uniform vec3 fog;uniform vec2 fr;uniform vec4 cut;uniform vec4 fx;varying vec3 vC;varying float vD;void main(){float ck=mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.);if(fx.y>.5){gl_FragColor=vec4(0.,0.,0.,.3);return;}if(fx.z<.99&&ck<1.)discard;if(fx.w>.5&&vD>fr.y)discard;if(fx.w>.5&&vD<cut.w&&distance(gl_FragCoord.xy,cut.xy)<cut.z*(ck<1.?1.:.82))discard;float f=clamp((vD-fr.x)/(fr.y-fr.x),0.,1.);gl_FragColor=vec4(mix(vC,fog,f),1.);}'));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error("m3d link", gl.getProgramInfoLog(prog)); X.claims = () => false; X.shadows = X.draw = () => {}; return X; }
-  const U = {}, A = {}; for (const n of ['m', 'w', 'pal', 'sun', 't', 'fx', 'fog', 'fr', 'cut', 'eye', 'by']) U[n] = gl.getUniformLocation(prog, n); for (const n of ['p', 'n', 'c', 'e']) A[n] = gl.getAttribLocation(prog, n);
+  const U = {}, A = {}; for (const n of ['m', 'w', 'pal', 'sun', 't', 'fx', 'fog', 'fr', 'cut', 'eye', 'by', 'shv']) U[n] = gl.getUniformLocation(prog, n); for (const n of ['p', 'n', 'c', 'e']) A[n] = gl.getAttribLocation(prog, n);
   X.ok = true;
 
   // ---------- Geometrie ----------
@@ -108,6 +108,7 @@ const M3D = (() => {
     lathe(to, 0, .4, 0, [[.05, 0], [.047, .07]], 8, 0);
     if (o.armor) { lathe(to, 0, .12, .012, [[.15 * W, 0], [.178 * W, .16], [.15 * W, .25]], 10, 1, [1.22, 1.22, 1.22], 1, .64); box(to, 0, .04, .1 * W, .07, .05, .03, 8, GOLD); }
     if (o.pauld) for (const s of [1, -1]) { ball(to, s * .2 * W, .365, 0, .092, 3, WHITE, 1.1, .8, 1.15, 8); }
+    if (o.fwings) for (const s of [1, -1]) { tri(to, [s * .04, .3, -.1], [s * .5, .62, -.22], [s * .42, .2, -.2], [0, .3, 5], [1.25, 1.25, 1.25], 6, 0); tri(to, [s * .04, .26, -.1], [s * .36, .02, -.2], [s * .42, .2, -.2], [0, .3, 5], [1.1, 1.1, 1.1], 6, 0); }
     if (o.apron) box(to, 0, .1, .1 * W, .22, .34, .03, 8, WOOD);
     if (o.ribs) for (let i = 0; i < 3; i++) box(to, 0, .13 + i * .075, .105 * W, .2 * W, .028, .02, 7);
     const hd = part(1, 0, .46, 0), hs = (o.head || 1) * 1.0, R = .15 * hs, hy = .155 * hs;
@@ -222,7 +223,7 @@ const M3D = (() => {
   }
   function use(env) {
     gl.useProgram(prog); for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i); for (const n of ['p', 'n', 'c', 'e']) gl.enableVertexAttribArray(A[n]);
-    gl.uniformMatrix4fv(U.m, false, env.M); gl.uniform3fv(U.sun, env.world ? env.SUN.slice(0, 3) : [.25, .85, .45]); gl.uniform1f(U.t, (env.now / 1000) % 1000); gl.uniform3fv(U.fog, env.fog); gl.uniform3fv(U.eye, env.eye); gl.uniform1f(U.by, -99); gl.uniform2fv(U.fr, env.fr); gl.uniform4fv(U.cut, env.cutv);
+    gl.uniformMatrix4fv(U.m, false, env.M); gl.uniform3fv(U.sun, env.world ? env.SUN.slice(0, 3) : [.25, .85, .45]); gl.uniform1f(U.t, (env.now / 1000) % 1000); gl.uniform3fv(U.fog, env.fog); gl.uniform3fv(U.eye, env.eye); gl.uniform1f(U.by, -99); gl.uniform3f(U.shv, 0, 0, 0); gl.uniform2fv(U.fr, env.fr); gl.uniform4fv(U.cut, env.cutv);
   }
   let curVbo = null;
   function bind(vbo) { if (curVbo === vbo) return; curVbo = vbo; gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.vertexAttribPointer(A.p, 3, gl.FLOAT, false, 44, 0); gl.vertexAttribPointer(A.n, 3, gl.FLOAT, false, 44, 12); gl.vertexAttribPointer(A.c, 3, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(A.e, 2, gl.FLOAT, false, 44, 36); }
@@ -232,6 +233,7 @@ const M3D = (() => {
     use(env); curVbo = null; X.n = inst.length;
     for (const I of inst) prep(I, env.now);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.uniform4f(U.fx, 0, 1, 1, 0);
+    gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 1); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
     const k = env.world ? 1 : .4, s0 = env.SH[0] * k, s1 = env.SH[1] * k;
     for (const I of inst) {
       if (I.noShadow) continue; const y0 = I.h - (I.up || 0);
@@ -239,8 +241,8 @@ const M3D = (() => {
       bind(I.m.vbo); gl.uniform3fv(U.pal, I.pal);
       for (let i = 0; i < I.m.parts.length; i++) { const pt = I.m.parts[i]; if (!pt.n) continue; mul(tmp2, SHM, I.W.subarray(i * 16, i * 16 + 16)); gl.uniformMatrix4fv(U.w, false, tmp2); gl.drawArrays(gl.TRIANGLES, pt.off, pt.n); }
     }
-    if (X.sceneShadows) X.sceneShadows(env, SHM, s0, s1);
-    gl.depthFunc(gl.LEQUAL);
+    if (X.sceneShadows) X.sceneShadows(env, s0, s1);
+    gl.disable(gl.STENCIL_TEST); gl.depthFunc(gl.LEQUAL);
   };
   X.draw = function (env) {
     use(env); curVbo = null; gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
@@ -358,7 +360,7 @@ const M3D = (() => {
       const { P, part } = builder(); part(-1, 0, 0, 0); const b = part(0, 0, .18, 0);
       ball(b, 0, .04, 0, .24, 0, WHITE, 1.1, .75, 1.15, 7); ball(b, 0, -.02, .06, .2, 1, WHITE, 1, .55, 1, 6);
       for (const s of [1, -1]) { ball(b, s * .13, .2, .14, .075, 0, WHITE, 1, 1, 1, 6); box(b, s * .13, .21, .2, .05, .06, .03, 3); }
-      box(b, 0, .02, .27, .22, .02, .03, 3); if (o.spots) for (let i = 0; i < 4; i++) box(b, (i % 2 - .5) * .2, .2, -.05 - (i >> 1) * .12, .07, .04, .07, 2);
+      box(b, 0, .02, .27, .22, .02, .03, 3); if (o.crown) { lathe(b, 0, .25, 0, [[.1, 0], [.13, .09]], 6, 8, GOLD); for (let i = 0; i < 6; i++) box(b, Math.cos(i * 1.047) * .125, .37, Math.sin(i * 1.047) * .125, .04, .07, .04, 8, GOLD, .1); } if (o.spots) for (let i = 0; i < 4; i++) box(b, (i % 2 - .5) * .2, .2, -.05 - (i >> 1) * .12, .07, .04, .07, 2);
       for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = part(0, sx * .2, .16, sz * .14); box(l, sx * .03, -.08, sz > 0 ? .03 : 0, .09, .16, sz > 0 ? .09 : .2, 0, [.85, .85, .85]); box(l, sx * .03, -.15, .06, .12, .03, .16, 3); }
       return model(P, (P, st, now) => { const t = st.frozen ? 0 : now / 1000 + (st.seed || 0), k = st.moving ? Math.max(0, Math.sin(t * 8)) : 0; P[1].ty = k * .2; P[1].rx = -k * .25; P[4].rx = k * .9; P[5].rx = k * .9; P[1].sy = 1 + Math.sin(t * 2.5) * .04; if (st.lunge) { P[0].tz = .15; P[1].rx = -.3; } });
     });
@@ -425,17 +427,19 @@ const M3D = (() => {
 
   // ---------- Farben aus einem alten Pixelbild lesen ----------
   const SC = document.createElement('canvas'); SC.width = 200; SC.height = 240; const sctx = SC.getContext('2d', { willReadFrequently: true });
+  // Lebensbalken und Namen gehören nicht zum Körper: beim Farbenlesen weglassen
+  { const fr = sctx.fillRect.bind(sctx), BAR = new Set(['#7bd35b', '#f0c040', '#e5533f', '#bfeaff']); sctx.fillRect = (x, y, w, h) => { const f = sctx.fillStyle; if (typeof f === 'string' && (BAR.has(f) && h <= 6 && w > h * 3 || /^rgba\(0, 0, 0, 0\.[56]/.test(f) && h <= 8 && w > 20)) return; fr(x, y, w, h); }; sctx.fillText = sctx.strokeText = () => {}; }
   let sampling = false; const _active = M3D.active; M3D.active = () => !sampling && _active();
   function sample(fn) {
     const keep = ctx; let d = null; sampling = true;
-    try { sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1; sctx.clearRect(0, 0, 200, 240); ctx = sctx; sctx.save(); fn(100, 200); sctx.restore(); d = sctx.getImageData(0, 0, 200, 240).data; } catch (e) { } finally { ctx = keep; sampling = false; }
+    try { sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1; sctx.clearRect(0, 0, 200, 240); ctx = sctx; sctx.save(); fn(100, 200); sctx.restore(); ctx = keep; d = sctx.getImageData(0, 0, 200, 240).data; } catch (e) { } finally { ctx = keep; sampling = false; }
     const R = { main: [.6, .6, .6], sec: [.8, .8, .8], acc: [.9, .5, .3], dark: [.2, .2, .2], top: null, mid: null, bot: null, n: 0 }; if (!d) return R;
-    let y0 = 240, y1 = 0; for (let y = 0; y < 240; y++) for (let x = 0; x < 200; x += 2) if (d[(y * 200 + x) * 4 + 3] > 200) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    let y0 = 240, y1 = 0; for (let y = 0; y < 240; y++) for (let x = 0; x < 200; x += 2) if (d[(y * 200 + x) * 4 + 3] > 110) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (y1 <= y0) return R;
     const bins = new Map(), zone = [new Map(), new Map(), new Map()], hh = y1 - y0 + 1;
-    for (let y = y0; y <= y1; y++) { const zn = zone[Math.min(2, Math.floor((y - y0) / hh * 3))]; for (let x = 0; x < 200; x++) { const i = (y * 200 + x) * 4; if (d[i + 3] < 200) continue; const r = d[i], g = d[i + 1], b = d[i + 2], k = (r >> 4 << 8) | (g >> 4 << 4) | (b >> 4); let e = bins.get(k); if (!e) bins.set(k, e = [0, 0, 0, 0]); e[0]++; e[1] += r; e[2] += g; e[3] += b; if (Math.max(r, g, b) > 70) zn.set(k, (zn.get(k) || 0) + 1); R.n++; } }
+    for (let y = y0; y <= y1; y++) { const zn = zone[Math.min(2, Math.floor((y - y0) / hh * 3))]; for (let x = 0; x < 200; x++) { const i = (y * 200 + x) * 4; if (d[i + 3] < 110) continue; const r = d[i], g = d[i + 1], b = d[i + 2], k = (r >> 4 << 8) | (g >> 4 << 4) | (b >> 4); let e = bins.get(k); if (!e) bins.set(k, e = [0, 0, 0, 0]); e[0]++; e[1] += r; e[2] += g; e[3] += b; if (Math.max(r, g, b) > 70) zn.set(k, (zn.get(k) || 0) + 1); R.n++; } }
     const L = [...bins.entries()].map(([k, e]) => ({ k, n: e[0], c: [e[1] / e[0] / 255, e[2] / e[0] / 255, e[3] / e[0] / 255] })).sort((a, b) => b.n - a.n), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), mx = c => Math.max(c[0], c[1], c[2]), sat = c => mx(c) - Math.min(c[0], c[1], c[2]);
-    const lit = L.filter(e => mx(e.c) > .28); const m = lit[0] || L[0]; R.main = m.c;
+    const lit = L.filter(e => mx(e.c) > .28); let m = lit[0] || L[0]; if (L[0] && mx(L[0].c) <= .28 && mx(L[0].c) > .1 && L[0].n > R.n * .45) m = { k: L[0].k, n: L[0].n, c: dim(L[0].c, 1.5) }; R.main = m.c;
     const s2 = lit.find(e => dist(e.c, m.c) > .28 && e.n > R.n * .03); R.sec = s2 ? s2.c : dim(m.c, 1.25);
     let best = null, bs = 0; for (const e of lit) { if (e.n < R.n * .012) continue; const v = sat(e.c) * (.4 + dist(e.c, m.c)) * (s2 ? .5 + dist(e.c, s2.c) : 1); if (v > bs && dist(e.c, m.c) > .2) { bs = v; best = e; } } R.acc = best ? best.c : (s2 ? s2.c : dim(m.c, 1.4));
     const dk = L.find(e => mx(e.c) <= .28 && e.n > R.n * .02); R.dark = dk ? dim(dk.c, 1.3) : dim(m.c, .45);
@@ -453,24 +457,38 @@ const M3D = (() => {
     const col = sample((x, y) => { const sc = Math.min(1, 150 / ((T.top || 24) * 1.3 + 20)); ctx.translate(x, y); ctx.scale(sc, sc); _monster({ ...m, hpPct: 100, elite: false, alertAt: 0, hitAt: 0, frozen: false, frozenUntil: 0, lunge: -1e9, face: 1, x: me.x, y: me.y }, 0, 0, 1, 1000); });
     const is = r => r.test(n), c = col; let mdl, H0, P, noFace = false;
     const crown = is(/könig|kaiser|fürst|Hrim|Anhur|Namenlose/i);
-    if (is(/Schleim/)) { mdl = blob({ crown }); H0 = .56; P = pal(c.main, c.sec, c.acc, c.dark); }
-    else if (is(/Drache|Wyrm|Hydra|Ignar/)) { mdl = quad({ len: .9, bw: .42, bh: .4, leg: .3, neck: .28, wings: 1.3, tail: 4, horns: 1, spikes: 1, glow: 1 }); H0 = 1.25; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, '#ffd23a'); }
-    else if (is(/Wolf|Panther|Nachtmahr/)) { mdl = quad({ ears: 1, tail: 2, glow: is(/Nacht/) ? 1 : 0 }); H0 = .72; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, '#ff5040'); }
-    else if (is(/Eber/)) { mdl = quad({ ears: 2, tail: 1, tusks: 1, bw: .36, bh: .34, leg: .2, mane: 1 }); H0 = .7; P = pal(c.main, c.sec, c.dark, c.dark); }
-    else if (is(/Hirsch/)) { mdl = quad({ ears: 1, tail: 1, antlers: 1, leg: .4, neck: .2, len: .7 }); H0 = 1.1; P = pal(c.main, c.sec, c.acc, c.dark); }
-    else if (is(/Skorpion/)) { mdl = bug({ sting: 1, claws: 1 }); H0 = .56; P = pal(c.main, c.sec, c.acc, c.dark); }
-    else if (is(/Spinne/)) { mdl = bug({ spider: 1, glow: 1 }); H0 = .34; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, '#ff4030'); }
-    else if (is(/Krabbler|Skarab|Kriecher/)) { mdl = bug({ shell: 1, claws: is(/Krabbler/) ? 1 : 0 }); H0 = .34; P = pal(c.main, c.sec, c.acc, c.dark); }
-    else if (is(/Kröte|Spucker/)) { mdl = frog({ spots: 1 }); H0 = .48; P = pal(c.main, c.sec, c.acc, c.dark); }
-    else if (is(/Wurm/)) { mdl = serp({ spikes: 1 }); H0 = .5; P = pal(c.main, c.sec, c.acc, c.dark); }
-    else if (is(/Irrlicht|Fee|Splittergeist/)) { mdl = wisp({ wings: is(/Fee/) ? 1 : 0, rocks: is(/Splitter/) ? 1 : 0 }); H0 = .75; P = pal(c.main, c.sec, c.acc, c.dark); }
-    else if (is(/Geist|Schatten|Wichtel|Wicht|Dämon|Namenlose|Nebelmutter|Schnitter/)) { mdl = ghost({ horns: is(/Dämon|Wichtel/) ? 1 : 0, crown, scythe: is(/Schnitter/) ? 1 : 0 }); H0 = 1.15; P = pal(c.main, c.sec, c.acc, dim(c.dark, .6), 0, 0, c.acc); }
-    else if (is(/Golem|Koloss|Titan|Rüstung|Götze|Tzaka|Yeti|Vulkar|Prismenfürst|Grimmbauch|Baumgeist|Wurzelmutter|Tempelwächter|Schatzwächter/)) { mdl = human({ bulk: 1.5, arms: 1.7, head: .8, bald: 1, glow: 1, pauld: 1, horns: is(/Titan|Tzaka|Vulkar/) ? 1 : 0, crown: crown ? 1 : 0, wp: is(/Rüstung|Vulkar|wächter/i) ? 2 : 0, sleeve: true }); H0 = 1.15; P = pal(c.top || c.main, c.mid || c.main, c.bot || c.main, c.sec, c.acc, c.sec, c.acc, c.dark); noFace = true; }
-    else if (is(/Skelett|Knochen|Leiche|Grabwächter|Sethos/)) { mdl = human({ helm: 4, bald: 1, ribs: 1, sleeve: false, wp: crown ? 2 : 1, shield: is(/Skelett/) ? 1 : 0, crown: crown ? 1 : 0, cape: crown ? 1 : 0 }); H0 = 1.12; P = pal(c.main, dim(c.main, .8), dim(c.main, .7), c.main, '#c8ced6', c.sec, c.acc, c.dark); }
-    else if (is(/Mumie|Anhur/)) { mdl = human({ helm: 6, bald: 1, glow: 1, crown: crown ? 1 : 0, sleeve: true, wp: crown ? 3 : 0 }); H0 = 1.12; P = pal(c.main, c.main, dim(c.main, .85), c.sec, c.acc, c.sec, c.acc, c.dark); }
-    else if (is(/Magier|Priester|Hexe|Vandor|Königin|Kaiserin|Abt|Ixal|Mutter/)) { mdl = human({ robe: 1, helm: is(/Abt|Priester|Vandor|Magier/) ? 3 : 0, long: 1, wp: 3, crown: crown ? 1 : 0, snout: is(/Schlangen/) ? 1 : 0 }); H0 = 1.15; P = pal(is(/Schlangen/) ? c.sec : (c.top && Math.max(...c.top) > .6 ? c.top : '#e8c9a8'), c.mid || c.main, c.bot || c.main, c.sec, '#c8ced6', c.sec, c.acc, c.dark); }
-    else if (is(/Echsen/)) { mdl = human({ bald: 1, snout: 1, wp: 6, shield: 1, sleeve: false }); H0 = 1.12; P = pal(c.main, c.mid || c.sec, c.bot || c.main, c.main, '#c8ced6', c.acc, c.acc, c.dark); }
-    else if (is(/Ork|Räuber|Krag|Arenameister/)) { const ork = is(/Ork|Krag/); mdl = human({ bulk: ork ? 1.25 : 1, helm: is(/schütze|Räuber$/) ? 3 : 0, bald: ork ? 1 : 0, ears: ork ? 1 : 0, wp: ork ? 4 : is(/schütze/) ? 5 : 1, cape: is(/hauptmann/) ? 1 : 0, hat: is(/hauptmann/) ? 1 : 0, sleeve: !ork }); H0 = 1.12; P = pal(ork ? c.main : '#e0b088', ork ? c.sec : c.mid || c.main, c.bot || c.dark, c.dark, '#c8ced6', c.acc, c.acc, c.dark); }
+    const B2 = M3D.body2, gp = (acc, glow) => pal(c.main, c.sec, acc || c.sec, c.dark, '#c8ced6', c.sec, glow || c.acc, c.dark);
+    if (is(/Schleim/i)) { mdl = blob({ crown }); H0 = .56; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Sandkaiserin|Skorpion/i)) { mdl = bug({ sting: 1, claws: 1 }); H0 = .56; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Grimmbauch/i)) { mdl = frog({ spots: 1, crown: 1 }); H0 = .48; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Hydra/i)) { mdl = B2.dragon({ heads: 3, nowings: 1 }); H0 = 1.3; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, '#ffd23a'); }
+    else if (is(/Drache|Wyrm/i)) { mdl = B2.dragon({}); H0 = 1.3; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, '#ffd23a'); }
+    else if (is(/Schlangenpriester/i)) { mdl = B2.cobra({ staff: 1 }); H0 = 1.15; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, c.acc); }
+    else if (is(/Giftspucker/i)) { mdl = B2.plant(); H0 = .72; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Dünenwurm/i)) { mdl = B2.sandworm(); H0 = 1.25; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Frostwicht|Splittergeist/i)) { const dk = Math.max(...c.main) < .45; mdl = B2.shard(); H0 = .86; P = pal(dk ? c.acc : c.main, c.sec, dk ? c.sec : c.acc, c.dark, 0, 0, c.sec); }
+    else if (is(/Magmakriecher/i)) { mdl = quad({ len: .8, bw: .3, bh: .2, leg: .12, tail: 4, spikes: 1, glow: 1 }); H0 = .45; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, c.acc); }
+    else if (is(/Dornfee/i)) { mdl = human({ robe: 1, long: 1, fwings: 1, sleeve: true }); H0 = 1.12; P = pal('#f0d0b8', '#4aa052', '#3a8444', c.acc, '#c8ced6', c.sec, c.main, c.dark); }
+    else if (is(/Wolf|Panther|Nachtmahr/i)) { mdl = quad({ ears: 1, tail: 2, glow: is(/Nacht/i) ? 1 : 0 }); H0 = .72; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, '#ff5040'); }
+    else if (is(/Eber/i)) { mdl = quad({ ears: 2, tail: 1, tusks: 1, bw: .36, bh: .34, leg: .2, mane: 1 }); H0 = .7; P = pal(c.main, c.sec, c.dark, c.dark); }
+    else if (is(/Hirsch/i)) { mdl = quad({ ears: 1, tail: 1, antlers: 1, leg: .4, neck: .2, len: .7 }); H0 = 1.1; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Spinne/i)) { mdl = bug({ spider: 1, glow: 1 }); H0 = .34; P = pal(c.main, c.sec, c.acc, c.dark, 0, 0, '#ff4030'); }
+    else if (is(/Krabbler|Skarab|Kriecher/i)) { mdl = bug({ shell: 1, claws: is(/Krabbler/i) ? 1 : 0 }); H0 = .34; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Kröte/i)) { mdl = frog({ spots: 1 }); H0 = .48; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Wurm/i)) { mdl = serp({ spikes: 1 }); H0 = .5; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Irrlicht/i)) { mdl = wisp({}); H0 = .75; P = pal(c.main, c.sec, c.acc, c.dark); }
+    else if (is(/Dämon|Ignar/i)) { mdl = B2.golemM({ wings: 1, horns: 1 }); H0 = 1.17; P = gp(c.sec, c.acc); }
+    else if (is(/Golem|Koloss|Titan|Götze|Tzaka|Vulkar|Prismenfürst|Baumgeist|Tempelwächter|Schatzwächter|Hrim|Krag|Yeti/i)) {
+      mdl = B2.golemM({ crystals: is(/Kristall|Prism|Eis|Hrim/i) ? 1 : 0, leaves: is(/Laub|Baumgeist/i) ? 1 : 0, rocks: is(/Magma|Lava|Tempel|Götze/i) ? 1 : 0, horns: is(/Krag/i) ? 1 : 0, crown: crown || is(/Tzaka|Vulkar/i) ? 1 : 0, mask: is(/Tzaka/i) ? 1 : 0, beard: is(/Hrim|Vulkar/i) ? 1 : 0, wp: is(/Krag|Hrim|Vulkar/i) ? 4 : is(/wächter/i) ? 2 : 0, fur: is(/Yeti/i) ? 1 : 0, nocore: is(/Yeti/i) ? 1 : 0 });
+      H0 = 1.17; P = gp(is(/Laub|Baumgeist/i) ? c.acc : c.sec, is(/Yeti/i) ? '#5ac8ff' : c.acc); if (is(/Hrim/i)) P = pal(c.sec, c.main, c.acc, c.dark, '#c8ced6', c.sec, '#c8f4ff', c.dark);
+    }
+    else if (is(/Rüstung/i)) { mdl = human({ helm: 2, armor: 1, pauld: 1, wp: 1, sleeve: true }); H0 = 1.12; P = pal(c.main, c.main, c.bot || c.main, c.sec, c.acc, c.sec, c.acc, c.dark); }
+    else if (is(/Geist|Schatten|Wichtel|Wicht|Namenlose|Nebelmutter|Wurzelmutter|Schnitter|Abt/i)) { mdl = ghost({ horns: is(/Wichtel/i) ? 1 : 0, crown: crown && !is(/Namenlose/i), scythe: is(/Schnitter/i) ? 1 : 0 }); H0 = 1.15; P = pal(is(/Nebelmutter/i) ? c.sec : c.main, c.sec, c.acc, dim(c.dark, .6), 0, 0, c.acc); }
+    else if (is(/Skelett|Knochen|Leiche|Grabwächter|Sethos/i)) { mdl = human({ helm: 4, bald: 1, ribs: 1, sleeve: false, wp: crown ? 2 : 1, shield: is(/Skelett/i) ? 1 : 0, crown: crown ? 1 : 0, cape: crown ? 1 : 0 }); H0 = 1.12; P = pal(c.main, dim(c.main, .8), dim(c.main, .7), c.main, '#c8ced6', c.sec, c.acc, c.dark); }
+    else if (is(/Mumie|Anhur/i)) { mdl = human({ helm: 6, bald: 1, glow: 1, crown: crown ? 1 : 0, sleeve: true, wp: crown ? 3 : 0 }); H0 = 1.12; P = pal(c.main, c.main, dim(c.main, .85), c.sec, c.acc, c.sec, c.acc, c.dark); }
+    else if (is(/Magier|Priester|Hexe|Vandor|Königin|Kaiserin|Ixal/i)) { mdl = human({ robe: 1, helm: is(/Priester|Vandor|Magier/i) ? 3 : 0, long: 1, wp: 3, crown: crown || is(/Ixal/i) ? 1 : 0 }); H0 = 1.15; P = pal(is(/Frost|Eis/i) ? '#dcecff' : '#e8c9a8', c.mid || c.main, c.bot || c.main, c.sec, '#c8ced6', c.sec, c.acc, c.dark); }
+    else if (is(/Echsen/i)) { mdl = human({ bald: 1, snout: 1, wp: 6, shield: 1, sleeve: false }); H0 = 1.12; P = pal(c.main, c.mid || c.sec, c.bot || c.main, c.main, '#c8ced6', c.acc, c.acc, c.dark); }
+    else if (is(/Ork|Räuber|Arenameister/i)) { const ork = is(/Ork/i); mdl = human({ bulk: ork ? 1.25 : 1, helm: is(/schütze|Räuber$/i) ? 3 : 0, bald: ork ? 1 : 0, ears: ork ? 1 : 0, wp: ork ? 4 : is(/schütze/i) ? 5 : 1, cape: is(/hauptmann/i) ? 1 : 0, hat: is(/hauptmann/i) ? 1 : 0, sleeve: !ork }); H0 = 1.12; P = pal(ork ? c.main : '#e0b088', ork ? c.sec : c.mid || c.main, c.bot || c.dark, c.dark, '#c8ced6', c.acc, c.acc, c.dark); }
     else { mdl = quad({ ears: 2, tail: 1 }); H0 = .72; P = pal(c.main, c.sec, c.acc, c.dark); }
     K = { mdl, P, s: Math.max(.55, Math.min(4.2, top * (big ? 1.0 : 1.05) / H0)), h: top * 1.05, big };
     MK.set(m.t, K); return K;
@@ -478,7 +496,7 @@ const M3D = (() => {
   const _monster = drawMonster;
   drawMonster = function (m, Xp, Yp, z, now) {
     if (!M3D.active()) return _monster.apply(this, arguments);
-    const K = kindOf(m), sp = TP.spot(Xp, Yp), elite = !!m.elite, sc = elite ? 1.25 : 1, frozen = (m.frozenUntil && now < m.frozenUntil) || m.frozen;
+    const K = M3D.kindOf(m), sp = TP.spot(Xp, Yp), elite = !!m.elite, sc = elite ? 1.25 : 1, frozen = (m.frozenUntil && now < m.frozenUntil) || m.frozen;
     const dp = Math.hypot(me.x - sp.x, me.y - sp.z), lunge = now - m.lunge < 300;
     let a = heading(m, sp.x, sp.z, null); const hd = M3D.headOf(m);
     if (!hd.moved && dp < 7 || lunge || (m.wind && dp < 3)) a = heading(m, sp.x, sp.z, toward(sp.x, sp.z, me.x, me.y));
@@ -519,11 +537,11 @@ const M3D = (() => {
     K = { mdl, P, s: (S.k || 1) * big * .62 / H0 * (S.a === 'golem' ? 1.5 : 1), hov };
     CK.set(key, K); return K;
   }
-  M3D.kindOf = kindOf; M3D.creature = creature;
+  M3D.kindOf = kindOf; if (!M3D.creature) M3D.creature = creature;
   const _monSprite = drawMonSprite;
   drawMonSprite = function (sid, sh, Xp, Yp, z, face, now, opt = {}) {
     if (!M3D.active()) return _monSprite.apply(this, arguments);
-    const K = creature(sid, sh), sp = TP.spot(Xp, Yp), s = MS.get(sid, sh), sc = z * (opt.scale || 1.35);
+    const K = M3D.creature(sid, sh), sp = TP.spot(Xp, Yp), s = MS.get(sid, sh), sc = z * (opt.scale || 1.35);
     const cl = TP.cell(), T = cl.k === 'me' && M3D.headOf(me).a != null ? M3D.headOf(me) : M3D.track(sp.x, sp.z, face < 0 ? -1.2 : 1.2);
     const I = add(K.mdl, sp, T.a, K.s * sc / 1.35 * sp.s, K.P, { moving: !!opt.moving, seed: opt.seed || 0, lunge: !!opt.ox && Math.abs(opt.ox) > 3 });
     if (opt.alpha != null && opt.alpha < .9) I.alpha = .5; if (opt.flash) I.flash = Math.min(.8, opt.flash); else if (sh || opt.glow) I.flash = .1 + .08 * Math.sin(now / 160);
@@ -710,12 +728,12 @@ const M3D = (() => {
   const CH = new Map(), CS = 16; let frame = 0, built = 0;
   function sig(cx, cy, full) { let s = 0; const x1 = Math.min(W, cx * CS + CS), y1 = Math.min(H, cy * CS + CS); for (let y = cy * CS; y < y1; y++) for (let x = cx * CS; x < x1; x++) { const o = obj[y * W + x]; if (!o) { s = (s + ground[y * W + x]) | 0; continue; } s = (s * 31 + o * 7 + x + y * 3) | 0; if (full && kindFor(o)) { const sp = spOf(o, x, y); if (sp && sp.c) s = (s + cols(sp.c).id * 131) | 0; } } return s; }
   function build(ch, cx, cy) {
-    const out = [], x1 = Math.min(W, cx * CS + CS), y1 = Math.min(H, cy * CS + CS);
+    const out = [], tf = [], x1 = Math.min(W, cx * CS + CS), y1 = Math.min(H, cy * CS + CS);
     for (let y = cy * CS; y < y1; y++) for (let x = cx * CS; x < x1; x++) {
       const o = obj[y * W + x], fn = o && kindFor(o);
       if (!o) { // Grasbüschel auf freien Wiesenfeldern
         const g = ground[y * W + x]; if (!GRASSY.has(g) || h2(x, y, 90) > .42) continue; const gc = gcol(g), T = M3D.geo.tri, n = 2 + Math.floor(h2(x, y, 91) * 3);
-        for (let i = 0; i < n; i++) { const bx = x + h2(x + i, y, 92), bz = y + h2(x, y + i, 93), hb = TP.hgt(bx, bz), hh = .12 + h2(x + i, y + i, 94) * .16, an = h2(x - i, y, 95) * 6.283, px = Math.cos(an) * .035, pz = Math.sin(an) * .035, k = .8 + h2(x, y - i, 96) * .5, st = out.length; T(out, [bx - px, hb, bz - pz], [bx + px, hb, bz + pz], [bx + pz * 2, hb + hh, bz - px * 2], [bx, -9, bz], [gc[0] * k, gc[1] * k * 1.08, gc[2] * k], 8, 0); for (let q = st; q < out.length; q += 11) { out[q + 3] = 0; out[q + 4] = 1; out[q + 5] = 0; out[q + 10] = (out[q + 1] - hb) * .5; } }
+        for (let i = 0; i < n; i++) { const bx = x + h2(x + i, y, 92), bz = y + h2(x, y + i, 93), hb = TP.hgt(bx, bz), hh = .12 + h2(x + i, y + i, 94) * .16, an = h2(x - i, y, 95) * 6.283, px = Math.cos(an) * .035, pz = Math.sin(an) * .035, k = .8 + h2(x, y - i, 96) * .5, st = tf.length; T(tf, [bx - px, hb, bz - pz], [bx + px, hb, bz + pz], [bx + pz * 2, hb + hh, bz - px * 2], [bx, -9, bz], [gc[0] * k, gc[1] * k * 1.08, gc[2] * k], 8, 0); for (let q = st; q < tf.length; q += 11) { tf[q + 3] = 0; tf[q + 4] = 1; tf[q + 5] = 0; tf[q + 9] = hb; tf[q + 10] = (tf[q + 1] - hb) * .5; } }
         continue;
       }
       if (!fn) continue; const sp = spOf(o, x, y); if (!sp || !sp.c) continue;
@@ -723,22 +741,22 @@ const M3D = (() => {
         const C = cols(sp.c), m = C.main, d = dim(m, .75), f = (a, b) => a >= 0 && b >= 0 && a < W && b < H && obj[b * W + a] === O.FENCE, t = [], l = f(x - 1, y), r = f(x + 1, y), u = f(x, y - 1), dn = f(x, y + 1), alone = !l && !r && !u && !dn;
         box(t, 0, .3, 0, .09, .62, .09, 8, d); box(t, 0, .63, 0, .11, .04, .11, 8, m);
         for (const yy of [.2, .45]) { if (l || alone) box(t, -.25, yy, 0, .5, .06, .04, 8, m); if (r || alone) box(t, .25, yy, 0, .5, .06, .04, 8, m); if (u) box(t, 0, yy, -.25, .04, .06, .5, 8, m); if (dn) box(t, 0, yy, .25, .04, .06, .5, 8, m); }
-        const hb = TP.hgt(x + .5, y + .6); for (let i = 0; i < t.length; i += 11) out.push(t[i] + x + .5, t[i + 1] + hb, t[i + 2] + y + .6, t[i + 3], t[i + 4], t[i + 5], t[i + 6], t[i + 7], t[i + 8], 8, 0);
+        const hb = TP.hgt(x + .5, y + .6); for (let i = 0; i < t.length; i += 11) out.push(t[i] + x + .5, t[i + 1] + hb, t[i + 2] + y + .6, t[i + 3], t[i + 4], t[i + 5], t[i + 6], t[i + 7], t[i + 8], hb, 0);
         continue;
       }
       const hs = h2(x, y, 77), v = Math.floor(hs * 3), p = proto(fn, sp.c, FIXED.has(fn) ? 0 : v);
       let wx, wz, rot = 0, sc = 1;
       if (fn === house) { wx = x; wz = y; } else if (FIXED.has(fn)) { wx = x + (sp.ox + sp.c.width / 2) / TS; wz = y + Math.min(1, (sp.oy + sp.c.height) / TS) - .3; } else { wx = x + .5 + (h2(x, y, 78) - .5) * .3; wz = y + .62 + (h2(x, y, 79) - .5) * .2; rot = hs * 6.283; sc = .9 + h2(x, y, 80) * .25; }
-      const hb = fn === house ? TP.hgt(x + 1.5, y + 1.2) - .08 : TP.hgt(wx, wz) - .03, c = Math.cos(rot), s = Math.sin(rot);
-      for (let i = 0; i < p.length; i += 11) { const px = p[i] * sc, pz = p[i + 2] * sc, nx = p[i + 3], nz = p[i + 5]; out.push(wx + px * c + pz * s, hb + p[i + 1] * sc, wz - px * s + pz * c, nx * c + nz * s, p[i + 4], -nx * s + nz * c, p[i + 6], p[i + 7], p[i + 8], 8, p[i + 10]); }
+      const hb = fn === house ? TP.hgt(x + 1.5, y + 1.2) - .08 : TP.hgt(wx, wz) - .03, c = Math.cos(rot), s = Math.sin(rot), gb = fn === house ? hb + .08 : hb + .03;
+      for (let i = 0; i < p.length; i += 11) { const px = p[i] * sc, pz = p[i + 2] * sc, nx = p[i + 3], nz = p[i + 5]; out.push(wx + px * c + pz * s, hb + p[i + 1] * sc, wz - px * s + pz * c, nx * c + nz * s, p[i + 4], -nx * s + nz * c, p[i + 6], p[i + 7], p[i + 8], gb, p[i + 10]); }
     }
-    if (!ch.vbo) ch.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ch.vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW); ch.n = out.length / 11;
+    if (!ch.vbo) ch.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ch.vbo); ch.ns = out.length / 11; for (let i = 0; i < tf.length; i++) out.push(tf[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW); ch.n = out.length / 11;
   }
   const WP = new Float32Array(27).fill(1), IDM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   M3D.sceneDraw = function (env) {
     if (scene !== 'world') return; frame++; built = 0;
     const U = M3D.U, c0x = Math.max(0, Math.floor(env.bx0 / CS)), c1x = Math.min(Math.ceil(W / CS) - 1, Math.floor((env.bx0 + env.NT) / CS)), c0y = Math.max(0, Math.floor(env.by0 / CS)), c1y = Math.min(Math.ceil(H / CS) - 1, Math.floor((env.by0 + env.NT) / CS));
-    gl.uniform3fv(U.pal, WP); gl.uniformMatrix4fv(U.w, false, IDM); gl.uniform4f(U.fx, 0, 0, 1, 1);
+    gl.uniform3fv(U.pal, WP); gl.uniformMatrix4fv(U.w, false, IDM); gl.uniform4f(U.fx, 0, 0, 1, 1); gl.uniform3f(U.shv, 0, 0, 1);
     for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++) {
       const key = cx + cy * 4096; let ch = CH.get(key); if (!ch) CH.set(key, ch = { n: 0, s: null, f: 0, vbo: null });
       const q = sig(cx, cy, false), chk = (frame + cx * 7 + cy * 13) % 90 === 0; let need = !ch.vbo || q !== ch.q, fs = null;
@@ -747,7 +765,15 @@ const M3D = (() => {
       ch.f = frame;
       if (ch.n) { M3D.bind(ch.vbo); gl.drawArrays(gl.TRIANGLES, 0, ch.n); }
     }
+    gl.uniform3f(U.shv, 0, 0, 0);
     if (frame % 600 === 0) for (const [k, ch] of CH) if (frame - ch.f > 900) { if (ch.vbo) gl.deleteBuffer(ch.vbo); CH.delete(k); }
+  };
+  M3D.sceneShadows = function (env, s0, s1) {
+    if (scene !== 'world') return; const U = M3D.U;
+    gl.uniform3fv(U.pal, WP); gl.uniformMatrix4fv(U.w, false, IDM); gl.uniform3f(U.shv, s0, s1, 1);
+    const c0x = Math.max(0, Math.floor(env.bx0 / CS)), c1x = Math.min(Math.ceil(W / CS) - 1, Math.floor((env.bx0 + env.NT) / CS)), c0y = Math.max(0, Math.floor(env.by0 / CS)), c1y = Math.min(Math.ceil(H / CS) - 1, Math.floor((env.by0 + env.NT) / CS));
+    for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++) { const ch = CH.get(cx + cy * 4096); if (ch && ch.ns) { M3D.bind(ch.vbo); gl.drawArrays(gl.TRIANGLES, 0, ch.ns); } }
+    gl.uniform3f(U.shv, 0, 0, 0);
   };
   M3D.resetScene = () => { for (const ch of CH.values()) ch.s = null; };
 })();
