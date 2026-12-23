@@ -7,7 +7,7 @@
   const G = M3D.geo, { box, lathe, ball, horiz, tri } = G, { builder, model, pal, rgb } = M3D;
   const W = [1, 1, 1], D8 = [.72, .72, .72], GL = [1.3, 1.3, 1.3], EW = [1.4, 1.4, 1.4], EP = [.09, .07, .12], GOLD = [.95, .78, .3], PI = Math.PI, U = .042;
   const MEMO = new Map();
-  function memo(key, f) { let m = MEMO.get(key); if (m) return m; const sm = G.smooth(true); try { m = f(); } finally { G.smooth(sm); } MEMO.set(key, m); return m; }
+  function memo(key, f) { const lw = G.low(); if (lw) key += '~'; let m = MEMO.get(key); if (m) return m; const sm = G.smooth(true); try { m = f(); } finally { G.smooth(sm); } MEMO.set(key, m); if (!lw && m && typeof m === 'object' && !m.lowF) { const k0 = key; m.lowF = () => { G.low(true); try { return memo(k0, f); } finally { G.low(false); } }; } return m; }
   // ---------- Bau-Helfer ----------
   // Geometrie aus fn gedreht (R = Ry * Rx * Rz), vergrößert und verschoben anfügen
   function at(v, T, fn) {

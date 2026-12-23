@@ -8,11 +8,11 @@ const M3D = (() => {
   if (!gl) { X.claims = () => false; X.shadows = X.draw = () => {}; return X; }
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('m3d shader', gl.getShaderInfoLog(o)); return o; };
   const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute vec2 e;uniform mat4 m;uniform mat4 w;uniform vec3 pal[9];uniform vec3 sun;uniform float t;uniform mediump vec4 fx;uniform vec3 eye;uniform float by;uniform vec3 shv;varying vec3 vC;varying float vD;void main(){vec4 q=w*vec4(p,1.);q.x+=sin(t*1.3+q.x*.7+q.z*.3)*.07*e.y;if(shv.z>.5&&fx.y>.5){float dd=q.y-e.x;q.x+=shv.x*dd;q.z+=shv.y*dd;q.y=e.x+.05;}vec3 N=normalize((w*vec4(n,0.)).xyz);vec3 V=normalize(eye-q.xyz);float rim=pow(1.-max(dot(N,V),0.),3.)*.22;float ao=mix(.7,1.,clamp((q.y-by)/.45,0.,1.));vec3 li=mix(vec3(.5,.47,.45),vec3(.66,.72,.8),N.y*.5+.5)+vec3(.56,.52,.44)*max(dot(N,sun),0.)+rim;vec3 col=pal[shv.z>.5?8:int(e.x+.5)]*c*li*ao;vC=mix(col,vec3(1.),fx.x);gl_Position=m*q;vD=gl_Position.w;}'));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;uniform vec3 fog;uniform vec2 fr;uniform vec4 cut;uniform vec4 fx;varying vec3 vC;varying float vD;void main(){float ck=mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.);if(fx.y>.5){gl_FragColor=vec4(0.,0.,0.,.3);return;}if(fx.z<.99&&ck<1.)discard;if(fx.w>.5&&vD>fr.y)discard;if(fx.w>.5&&vD<cut.w&&distance(gl_FragCoord.xy,cut.xy)<cut.z*(ck<1.?1.:.82))discard;float f=clamp((vD-fr.x)/(fr.y-fr.x),0.,1.);gl_FragColor=vec4(mix(vC,fog,f),1.);}'));
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute vec2 e;uniform mat4 m;uniform mat4 w;uniform vec3 pal[9];uniform float gs[9];uniform float t;uniform mediump vec4 fx;uniform vec3 eye;uniform float by;uniform vec3 shv;varying vec3 vK;varying vec3 vN;varying vec3 vV;varying vec3 vE;void main(){vec4 q=w*vec4(p,1.);q.x+=sin(t*1.3+q.x*.7+q.z*.3)*.07*e.y;if(shv.z>.5&&fx.y>.5){float dd=q.y-e.x;q.x+=shv.x*dd;q.z+=shv.y*dd;q.y=e.x+.05;}vN=normalize((w*vec4(n,0.)).xyz);vV=normalize(eye-q.xyz);float ao=mix(.66,1.,clamp((q.y-by)/.5,0.,1.));int si=shv.z>.5?8:int(e.x+.5);vK=pal[si]*c;gl_Position=m*q;vE=vec3(gl_Position.w,ao,gs[si]);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;uniform vec3 fog;uniform vec2 fr;uniform vec4 cut;uniform vec4 fx;uniform vec3 sun;varying vec3 vK;varying vec3 vN;varying vec3 vV;varying vec3 vE;void main(){float ck=mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.);if(fx.y>.5){gl_FragColor=vec4(0.,0.,0.,.3);return;}float vD=vE.x;if(fx.z<.99&&ck<1.)discard;if(fx.w>.5&&vD>fr.y)discard;if(fx.w>.5&&vD<cut.w&&distance(gl_FragCoord.xy,cut.xy)<cut.z*(ck<1.?1.:.82))discard;vec3 N=normalize(vN);vec3 V=normalize(vV);float nv=max(dot(N,V),0.);float rim=pow(1.-nv,3.)*.24;float d=max(dot(N,sun),0.);vec3 li=mix(vec3(.47,.45,.46),vec3(.66,.72,.8),N.y*.5+.5)+vec3(.6,.55,.45)*d+rim;float sp=pow(max(dot(N,normalize(sun+V)),0.),26.)*vE.z;vec3 col=vK*li*vE.y+vec3(1.,.95,.85)*sp;col=mix(col,vec3(1.),fx.x);float f=clamp((vD-fr.x)/(fr.y-fr.x),0.,1.);gl_FragColor=vec4(mix(col,fog,f),1.);}'));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error("m3d link", gl.getProgramInfoLog(prog)); X.claims = () => false; X.shadows = X.draw = () => {}; return X; }
-  const U = {}, A = {}; for (const n of ['m', 'w', 'pal', 'sun', 't', 'fx', 'fog', 'fr', 'cut', 'eye', 'by', 'shv']) U[n] = gl.getUniformLocation(prog, n); for (const n of ['p', 'n', 'c', 'e']) A[n] = gl.getAttribLocation(prog, n);
+  const U = {}, A = {}; for (const n of ['m', 'w', 'pal', 'sun', 't', 'fx', 'fog', 'fr', 'cut', 'eye', 'by', 'shv', 'gs']) U[n] = gl.getUniformLocation(prog, n); for (const n of ['p', 'n', 'c', 'e']) A[n] = gl.getAttribLocation(prog, n);
   X.ok = true;
 
   // ---------- Geometrie ----------
@@ -26,13 +26,37 @@ const M3D = (() => {
   // Kasten um (cx,cy,cz); oben um tx/tz schmaler oder breiter
   function box(v, cx, cy, cz, w, h, d, slot, col, tx, tz) {
     col = col || WHITE; tx = tx == null ? 1 : tx; tz = tz == null ? tx : tz; const o = [cx, cy, cz], x = w / 2, y = h / 2, z = d / 2;
+    if (SM && !LOW && Math.min(w, h, d) >= .038) return bevel(v, cx, cy, cz, x, y, z, slot, col, tx, tz);
     const P = [[cx - x, cy - y, cz - z], [cx + x, cy - y, cz - z], [cx + x, cy - y, cz + z], [cx - x, cy - y, cz + z], [cx - x * tx, cy + y, cz - z * tz], [cx + x * tx, cy + y, cz - z * tz], [cx + x * tx, cy + y, cz + z * tz], [cx - x * tx, cy + y, cz + z * tz]];
     for (const f of [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) { tri(v, P[f[0]], P[f[1]], P[f[2]], o, col, slot, 0); tri(v, P[f[0]], P[f[2]], P[f[3]], o, col, slot, 0); }
   }
+  // Kasten mit abgerundeten Kanten: Flächen behalten ihre Richtung, an Kanten und Ecken läuft das Licht weich um
+  function bevel(v, cx, cy, cz, x, y, z, slot, col, tx, tz) {
+    const r = Math.min(.05, Math.min(x, y, z) * .5), H = [x, y, z], S = [-1, 1];
+    const pv = (sg, ax) => { const q = [sg[0] * (H[0] - r), sg[1] * (H[1] - r), sg[2] * (H[2] - r)]; q[ax] += sg[ax] * r; const k = (q[1] + y) / (2 * y); const n = [0, 0, 0]; n[ax] = sg[ax]; return [cx + q[0] * (1 + (tx - 1) * k), cy + q[1], cz + q[2] * (1 + (tz - 1) * k), n[0], n[1], n[2]]; };
+    const put = (...a) => { for (const q of a) v.push(q[0], q[1], q[2], q[3], q[4], q[5], col[0], col[1], col[2], slot, 0); };
+    const quad = (a, b, c, d) => put(a, b, c, a, c, d);
+    for (let ax = 0; ax < 3; ax++) { const u = (ax + 1) % 3, w2 = (ax + 2) % 3;
+      for (const s of S) { const g = (i, j) => { const sg = [0, 0, 0]; sg[ax] = s; sg[u] = i; sg[w2] = j; return pv(sg, ax); }; quad(g(-1, -1), g(1, -1), g(1, 1), g(-1, 1)); }
+      // Kanten entlang ax: zwischen den Flächen u und w2
+      for (const i of S) for (const j of S) { const g = (k, fa) => { const sg = [0, 0, 0]; sg[ax] = k; sg[u] = i; sg[w2] = j; return pv(sg, fa); }; quad(g(-1, u), g(1, u), g(1, w2), g(-1, w2)); }
+    }
+    for (const i of S) for (const j of S) for (const k of S) { const sg = [i, j, k]; put(pv(sg, 0), pv(sg, 1), pv(sg, 2)); }
+  }
   // Drehkörper: Profil [[Radius, Höhe], ...] von unten nach oben
   let SM = false; // weiche Normalen für runde Körper
+  let LOW = false; // einfache Fassung für weit entfernte Figuren
+  // Profil eines runden Körpers weich nachzeichnen (Kurve durch die Punkte statt gerader Stücke)
+  function refine(prof) {
+    const n = prof.length; if (n < 3) return prof; const out = [];
+    for (let i = 0; i < n - 1; i++) { const a = prof[Math.max(0, i - 1)], b = prof[i], c = prof[i + 1], d = prof[Math.min(n - 1, i + 2)]; out.push(b);
+      if (Math.hypot(c[0] - b[0], c[1] - b[1]) < .012) continue;
+      const cr = k => .5 * (-a[k] + 9 * b[k] + 9 * c[k] - d[k]) / 8; let r = Math.max(0, cr(0)); const lo = Math.min(b[1], c[1]), hi = Math.max(b[1], c[1]); out.push([r, Math.min(hi, Math.max(lo, cr(1)))]); }
+    out.push(prof[n - 1]); return out;
+  }
   function lathe(v, cx, cy, cz, prof, seg, slot, col, sx, sz, sw, rot, smooth) {
     col = col || WHITE; sx = sx || 1; sz = sz || 1; rot = rot || 0; if (smooth == null) smooth = SM;
+    if (smooth && !LOW) { seg = Math.min(18, Math.round(seg * 1.5)); prof = refine(prof); }
     const pt = (r, y, j) => { const a = j / seg * Math.PI * 2 + rot; return [cx + Math.cos(a) * r * sx, cy + y, cz + Math.sin(a) * r * sz]; };
     const np = prof.length, nr = [], ny = [];
     for (let i = 0; i < np; i++) { const a = prof[Math.max(0, i - 1)], b = prof[Math.min(np - 1, i + 1)]; let dr = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dr, dy) || 1; nr.push(dy / l); ny.push(-dr / l); }
@@ -54,7 +78,7 @@ const M3D = (() => {
     for (let i = st; i < v.length; i += 11) { const y = v[i + 1], z = v[i + 2], ny = v[i + 4], nz = v[i + 5]; v[i] += cx; v[i + 1] = -z + cy; v[i + 2] = y + cz; v[i + 4] = -nz; v[i + 5] = ny; if (belly != null && v[i + 4] < -.45) v[i + 9] = belly; }
   }
   const ball = (v, cx, cy, cz, r, slot, col, sx, sy, sz, seg) => { sy = sy || 1; lathe(v, cx, cy, cz, SM ? [[0, -r * sy], [r * .5, -r * .87 * sy], [r * .87, -r * .5 * sy], [r, 0], [r * .87, r * .5 * sy], [r * .5, r * .87 * sy], [0, r * sy]] : [[0, -r * sy], [r * .75, -r * .62 * sy], [r, 0], [r * .75, r * .62 * sy], [0, r * sy]], seg || 7, slot, col, sx, sz); };
-  X.geo = { tri, box, lathe, ball, horiz, smooth: v => { const o = SM; SM = v; return o; } };
+  X.geo = { tri, box, lathe, ball, horiz, smooth: v => { const o = SM; SM = v; return o; }, low: v => { const o = LOW; if (v != null) LOW = v; return o; } };
 
   // ---------- Matrizen ----------
   function mul(o, a, b) {
@@ -97,35 +121,56 @@ const M3D = (() => {
   const HC = {};
   // Teile: 0 Wurzel, 1 Rumpf, 2 Kopf, 3/4 Oberarm l/r, 5/6 Oberschenkel l/r, 7/8 Unterarm l/r, 9/10 Unterschenkel l/r, 11 Waffe, 12 Schild, 13 Umhang
   function human(o) {
-    const key = JSON.stringify(o); if (HC[key]) return HC[key];
+    const key = JSON.stringify(o) + (LOW ? '~' : ''); if (HC[key]) return HC[key];
     const sm0 = SM; SM = true;
     const W = o.bulk || 1, { P, part } = builder(), GOLD = [.85, .7, .29], WOOD = [.42, .29, .17], AR = o.arms || 1;
     part(-1, 0, 0, 0);
-    const to = part(0, 0, .5, 0);
-    if (o.robe) { lathe(to, 0, -.47, 0, [[.25 * W, 0], [.2 * W, .2], [.15 * W, .47]], 10, 1, [.9, .9, .9], 1, .8); box(to, 0, -.12, .118 * W, .05, .7, .02, 8, GOLD); }
-    lathe(to, 0, 0, 0, [[.125 * W, 0], [.15 * W, .05], [.16 * W, .18], [.185 * W, .32], [.13 * W, .395], [.055, .43]], 10, 1, WHITE, 1, .66);
-    lathe(to, 0, .015, 0, [[.158 * W, 0], [.158 * W, .05]], 10, 7, WHITE, 1, .68);
-    lathe(to, 0, .4, 0, [[.05, 0], [.047, .07]], 8, 0);
-    if (o.armor) { lathe(to, 0, .12, .012, [[.15 * W, 0], [.178 * W, .16], [.15 * W, .25]], 10, 1, [1.22, 1.22, 1.22], 1, .64); box(to, 0, .04, .1 * W, .07, .05, .03, 8, GOLD); }
-    if (o.pauld) for (const s of [1, -1]) { ball(to, s * .2 * W, .365, 0, .092, 3, WHITE, 1.1, .8, 1.15, 8); }
+    const to = part(0, 0, .5, 0), SL = o.sleeve === false ? 0 : 1;
+    if (o.robe) { lathe(to, 0, -.47, 0, [[.27 * W, 0], [.255 * W, .07], [.19 * W, .27], [.14 * W, .47]], 12, 1, [.9, .9, .9], 1, .82); lathe(to, 0, -.47, 0, [[.278 * W, 0], [.272 * W, .04]], 12, 1, [.72, .72, .72], 1, .82); box(to, 0, -.14, .127 * W, .05, .62, .02, 8, GOLD); }
+    lathe(to, 0, -.035, 0, [[.1 * W, 0], [.136 * W, .04], [.14 * W, .09], [.126 * W, .16], [.15 * W, .26], [.178 * W, .335], [.168 * W, .38], [.1 * W, .42], [.055, .445]], 12, 1, WHITE, 1, .64);
+    lathe(to, 0, .028, 0, [[.147 * W, 0], [.152 * W, .024], [.147 * W, .048]], 12, 7, WHITE, 1, .66); box(to, 0, .052, .099 * W, .052, .046, .02, 8, GOLD);
+    lathe(to, 0, .4, 0, [[.052, 0], [.046, .085]], 8, 0, [.92, .92, .92]);
+    if (!o.armor && !o.ribs) lathe(to, 0, .392, 0, [[.082, 0], [.064, .04]], 10, 1, [1.14, 1.14, 1.14], 1, .85);
+    for (const s of [1, -1]) ball(to, s * .172 * W, .345, 0, .066 * AR, SL, WHITE, 1, .95, 1, 8);
+    if (o.armor) {
+      lathe(to, 0, .13, .014, [[.128 * W, 0], [.162 * W, .07], [.186 * W, .18], [.16 * W, .245], [.1 * W, .275]], 12, 1, [1.25, 1.25, 1.25], 1, .66);
+      lathe(to, 0, .075, .006, [[.134 * W, 0], [.14 * W, .03], [.132 * W, .06]], 12, 1, [1.1, 1.1, 1.1], 1, .66);
+      for (let i = -2; i <= 2; i++) { const an = i * .55; box(to, Math.sin(an) * .14 * W, -.03, Math.cos(an) * .095 * W, .085, .13, .03, 1, i % 2 ? [.98, .98, .98] : [1.14, 1.14, 1.14], .8); }
+      lathe(to, 0, .385, 0, [[.085, 0], [.07, .035], [.06, .06]], 10, 3, [.85, .85, .85], 1, .9);
+      box(to, 0, .27, .118 * W, .05, .07, .02, 8, GOLD);
+    }
+    if (o.pauld) for (const s of [1, -1]) { ball(to, s * .21 * W, .365, 0, .088, 3, WHITE, 1.15, .78, 1.2, 9); ball(to, s * .238 * W, .322, 0, .07, 3, [.84, .84, .84], 1, .62, 1.12, 8); ball(to, s * .2 * W, .425, 0, .03, 8, GOLD, 1, 1, 1, 6); }
     if (o.fwings) for (const s of [1, -1]) { tri(to, [s * .04, .3, -.1], [s * .5, .62, -.22], [s * .42, .2, -.2], [0, .3, 5], [1.25, 1.25, 1.25], 6, 0); tri(to, [s * .04, .26, -.1], [s * .36, .02, -.2], [s * .42, .2, -.2], [0, .3, 5], [1.1, 1.1, 1.1], 6, 0); }
-    if (o.apron) box(to, 0, .1, .1 * W, .22, .34, .03, 8, WOOD);
+    if (o.apron) { box(to, 0, .1, .1 * W, .22, .34, .03, 8, WOOD); box(to, 0, .3, .1 * W, .12, .1, .025, 8, WOOD); }
     if (o.ribs) for (let i = 0; i < 3; i++) box(to, 0, .13 + i * .075, .105 * W, .2 * W, .028, .02, 7);
-    const hd = part(1, 0, .46, 0), hs = (o.head || 1) * 1.0, R = .15 * hs, hy = .155 * hs;
-    const face = (zf, big) => { for (const s of [1, -1]) { box(hd, s * .055 * hs, hy + .012, zf, (big ? .06 : .042) * hs, (big ? .06 : .046) * hs, .012, o.glow ? 6 : (big ? 7 : 8), o.glow ? [1.6, 1.6, 1.6] : WHITE); if (!big && !o.glow) { box(hd, s * .052 * hs, hy + .008, zf + .006, .022 * hs, .028 * hs, .012, 7); box(hd, s * .055 * hs, hy + .05, zf, .05 * hs, .012, .012, 3, [.7, .7, .7]); } } };
+    const hd = part(1, 0, .46, 0), hs = (o.head || 1) * .9, R = .15 * hs, hy = .155 * hs;
+    const face = (zf, big) => { for (const s of [1, -1]) {
+      if (big || o.glow) { box(hd, s * .055 * hs, hy + .012, zf, (big ? .06 : .042) * hs, (big ? .06 : .046) * hs, .012, o.glow ? 6 : 7, o.glow ? [1.6, 1.6, 1.6] : WHITE); continue; }
+      ball(hd, s * .056 * hs, hy + .012, zf - .012, .03 * hs, 8, WHITE, 1, 1.12, .5, 8); ball(hd, s * .054 * hs, hy + .008, zf, .017 * hs, 7, WHITE, 1, 1.15, .5, 7); box(hd, s * .054 * hs + .006, hy + .017, zf + .008, .008, .008, .006, 8, [1.3, 1.3, 1.3]);
+      box(hd, s * .056 * hs, hy + .052, zf - .004, .052 * hs, .013, .014, 3, [.7, .7, .7]); } };
+    const skull = () => lathe(hd, 0, hy, 0, [[0, -.165 * hs], [.07 * hs, -.15 * hs], [.118 * hs, -.09 * hs], [.146 * hs, -.01 * hs], [.15 * hs, .06 * hs], [.118 * hs, .125 * hs], [0, .158 * hs]], 12, 0, WHITE, 1, 1);
     if (o.helm === 2) {
-      lathe(hd, 0, hy, 0, [[.13 * hs, -.15 * hs], [.168 * hs, -.1 * hs], [.172 * hs, .04 * hs], [.14 * hs, .13 * hs], [.07 * hs, .175 * hs], [0, .185 * hs]], 10, 3); box(hd, 0, hy + .012, .158 * hs, .2 * hs, .04, .03, 7); box(hd, 0, hy - .05, .16 * hs, .035, .1, .03, 7);
-      box(hd, 0, hy + .2 * hs, -.02, .04, .1, .22, 6); box(hd, 0, hy + .16 * hs, -.13, .04, .12, .1, 6);
+      lathe(hd, 0, hy, 0, [[.12 * hs, -.17 * hs], [.165 * hs, -.12 * hs], [.176 * hs, -.02 * hs], [.173 * hs, .06 * hs], [.14 * hs, .135 * hs], [.07 * hs, .178 * hs], [0, .188 * hs]], 12, 3);
+      box(hd, 0, hy - .035, .145 * hs, .2 * hs, .17, .08, 3, [.84, .84, .84], .9); box(hd, 0, hy + .02, .178 * hs + .012, .17 * hs, .03, .03, 7);
+      for (let i = -1; i <= 1; i++) box(hd, i * .035, hy - .065, .187 * hs, .012, .05, .012, 7);
+      lathe(hd, 0, hy - .168 * hs, 0, [[.125 * hs, 0], [.138 * hs, .022]], 12, 3, [.72, .72, .72]); lathe(hd, 0, hy + .03, 0, [[.178 * hs, 0], [.18 * hs, .012], [.176 * hs, .024]], 12, 8, GOLD);
+      for (let k = 0; k < 5; k++) { const t = k / 4; ball(hd, 0, hy + .215 * hs + Math.sin(t * 3.1) * .05 - t * .1, .05 - t * .24, .052 - k * .005, 6, WHITE, .55, 1.25, 1.25, 7); }
     } else {
-      ball(hd, 0, hy, 0, R, 0, WHITE, 1, 1.06, 1, 10);
+      skull();
       if (o.helm === 4) { face(R * .93, true); box(hd, 0, hy - .03, R * .95, .03, .035, .012, 7); for (let i = -2; i <= 2; i++) box(hd, i * .022, hy - .085, R * .86, .015, .03, .012, 7); }
       else if (o.helm === 3) { lathe(hd, 0, hy, -.012, [[.1 * hs, -.17 * hs], [.172 * hs, -.1 * hs], [.178 * hs, .05 * hs], [.14 * hs, .14 * hs], [0, .2 * hs]], 10, 1, [.82, .82, .82]); box(hd, 0, hy - .005, R * .86, .19 * hs, .2 * hs, .07, 0); face(R * .86 + .04); }
       else if (o.helm === 6) { face(R * .93, true); for (let i = 0; i < 4; i++) lathe(hd, 0, hy - .11 + i * .07, 0, [[R * (i === 1 || i === 2 ? 1.02 : .86), 0], [R * (i === 1 || i === 2 ? 1.02 : .86), .03]], 10, 1, [.82, .82, .82]); }
       else {
-        face(R * .93);
-        box(hd, 0, hy - .03, R * .97, .028, .04, .02, 0, [.88, .88, .88]); box(hd, 0, hy - .075, R * .9, .06 * hs, .012, .012, 8, [.55, .25, .22]);
-        if (o.helm === 1) { lathe(hd, 0, hy, 0, [[.166 * hs, .035], [.168 * hs, .07], [.13 * hs, .14], [0, .175 * hs]], 10, 3); box(hd, 0, hy + .03, R * .98, .03, .09, .03, 3); lathe(hd, 0, hy + .03, 0, [[.172 * hs, 0], [.172 * hs, .025]], 10, 3, [.8, .8, .8]); }
-        else if (!o.bald) { lathe(hd, 0, hy, -.008, [[.158 * hs, .05], [.162 * hs, .09], [.125 * hs, .15], [0, .178 * hs]], 10, 3); box(hd, 0, hy - .0, -.09 * hs, .27 * hs, .2, .13, 3); for (const s of [1, -1]) box(hd, s * .135 * hs, hy + .01, -.01, .04, .14, .16, 3); if (o.long) box(hd, 0, hy - .16, -.1 * hs, .25 * hs, .22, .08, 3); }
+        face(R * .95);
+        ball(hd, 0, hy - .028, R * .99, .022 * hs, 0, [.9, .9, .9], 1, 1.25, 1, 7); box(hd, 0, hy - .078, R * .9, .058 * hs, .012, .012, 8, [.6, .28, .25]);
+        for (const s of [1, -1]) ball(hd, s * R * .98, hy - .005, -.012, .036 * hs, 0, [.93, .93, .93], .5, 1, .8, 7);
+        if (o.helm === 1) { lathe(hd, 0, hy, 0, [[.166 * hs, .03], [.17 * hs, .07], [.135 * hs, .14], [.06 * hs, .172 * hs], [0, .178 * hs]], 12, 3); box(hd, 0, hy + .02, R * 1.0, .03, .11, .03, 3); lathe(hd, 0, hy + .028, 0, [[.176 * hs, 0], [.178 * hs, .014], [.174 * hs, .03]], 12, 3, [.78, .78, .78]); lathe(hd, 0, hy - .06, -.03, [[.15 * hs, 0], [.168 * hs, .09]], 12, 3, [.86, .86, .86], 1, .82); }
+        else if (!o.bald) {
+          lathe(hd, 0, hy, -.01, [[.157 * hs, .03], [.166 * hs, .075], [.14 * hs, .135], [.07 * hs, .172 * hs], [0, .182 * hs]], 12, 3); ball(hd, 0, hy - .015, -.07 * hs, .136 * hs, 3, [.92, .92, .92], 1.06, 1.12, .82, 9);
+          for (let i = -1; i <= 1; i++) box(hd, i * .07 * hs, hy + .085, R * .82 - Math.abs(i) * .02, .085 * hs, .06, .06, 3, [1.08, 1.08, 1.08]);
+          for (const s of [1, -1]) box(hd, s * .138 * hs, hy + .02, -.02, .045, .13, .15, 3);
+          if (o.long) { box(hd, 0, hy - .15, -.1 * hs, .26 * hs, .26, .09, 3, WHITE, .85); for (const s of [1, -1]) box(hd, s * .12 * hs, hy - .12, -.04, .05, .2, .08, 3, [.92, .92, .92]); }
+        }
       }
       if (o.beard) { box(hd, 0, hy - .1, R * .72, .17 * hs, .11, .09, 3); }
       if (o.snout) { box(hd, 0, hy - .04, R * 1.2, .14 * hs, .09, .16, 0); box(hd, 0, hy - .02, R * 1.2 + .085, .05, .025, .012, 7); }
@@ -135,22 +180,32 @@ const M3D = (() => {
     if (o.crown) { lathe(hd, 0, hy + .13 * hs, 0, [[.13, 0], [.14, .05]], 8, 8, GOLD); for (let i = 0; i < 6; i++) { const a = i * 1.047; box(hd, Math.cos(a) * .125, hy + .2 * hs, Math.sin(a) * .125, .045, .08, .045, 8, GOLD, .2); } }
     if (o.horns) for (const s of [1, -1]) { box(hd, s * R * .95, hy + .13 * hs, 0, .055, .06, .055, 4); box(hd, s * (R * .95 + .03), hy + .21 * hs, 0, .045, .14, .045, 4, WHITE, .15); }
     // Arme
-    for (const s of [1, -1]) { const a = part(1, s * (.185 * W + .03 * AR), .355, 0); lathe(a, 0, -.2, 0, [[.045 * AR, 0], [.055 * AR, .1], [.06 * AR, .2], [.03, .23]], 8, o.sleeve === false ? 0 : 1, [.93, .93, .93]); }
-    for (const s of [1, -1]) { const l = part(0, s * .082 * W, .5, 0); if (!o.robe) lathe(l, 0, -.24, 0, [[.062, 0], [.078, .12], [.082, .24], [.04, .27]], 8, 2); }
-    for (const s of [1, -1]) { const a = part(s > 0 ? 3 : 4, 0, -.2, 0); lathe(a, 0, -.19, 0, [[.042 * AR, 0], [.052 * AR, .19], [.03, .21]], 8, o.sleeve === false ? 0 : 1, [.85, .85, .85]); ball(a, 0, -.215, 0, .05 * AR, 0, WHITE, 1, 1, 1, 7); }
-    for (const s of [1, -1]) { const l = part(s > 0 ? 5 : 6, 0, -.24, 0); if (!o.robe) { lathe(l, 0, -.21, 0, [[.055, 0], [.066, .21], [.04, .23]], 8, 2, [.88, .88, .88]); box(l, 0, -.225, .03, .115, .07, .2, 7, WHITE, .85); lathe(l, 0, -.2, 0, [[.068, 0], [.07, .1]], 8, 7); } }
+    for (const s of [1, -1]) { const a = part(1, s * (.185 * W + .03 * AR), .355, 0); ball(a, 0, 0, 0, .06 * AR, SL, WHITE, 1, 1, 1, 8); lathe(a, 0, -.2, 0, [[.046 * AR, 0], [.055 * AR, .08], [.06 * AR, .16], [.05 * AR, .215]], 9, SL, [.93, .93, .93]); }
+    for (const s of [1, -1]) { const l = part(0, s * .082 * W, .5, 0); if (!o.robe) lathe(l, 0, -.24, 0, [[.062, 0], [.076, .07], [.088, .17], [.082, .25], [.05, .275]], 9, 2); }
+    for (const s of [1, -1]) { const a = part(s > 0 ? 3 : 4, 0, -.2, 0);
+      ball(a, 0, 0, 0, .048 * AR, SL, [.88, .88, .88], 1, 1, 1, 7); lathe(a, 0, -.185, 0, [[.04 * AR, 0], [.05 * AR, .08], [.05 * AR, .185]], 9, SL, [.85, .85, .85]);
+      if (o.armor) lathe(a, 0, -.185, 0, [[.05 * AR, 0], [.056 * AR, .05], [.064 * AR, .13]], 9, 3, [.88, .88, .88]); else lathe(a, 0, -.19, 0, [[.047 * AR, 0], [.052 * AR, .035]], 9, 7);
+      ball(a, 0, -.228, .004, .046 * AR, 0, WHITE, .82, 1.12, 1, 8); box(a, -s * .012, -.215, .042 * AR, .026, .04, .03, 0, [.94, .94, .94]); }
+    for (const s of [1, -1]) { const l = part(s > 0 ? 5 : 6, 0, -.24, 0); if (!o.robe) {
+      ball(l, 0, 0, .006, .064, 2, [.9, .9, .9], 1, 1, 1, 7); lathe(l, 0, -.2, 0, [[.05, 0], [.064, .1], [.066, .2]], 9, 2, [.88, .88, .88]);
+      lathe(l, 0, -.215, 0, [[.06, 0], [.06, .06], [.07, .135], [.078, .15]], 9, 7); box(l, 0, -.228, .04, .12, .075, .19, 7, WHITE, .8, .92); ball(l, 0, -.236, .118, .058, 7, WHITE, 1, .68, 1, 8);
+      if (o.armor) { box(l, 0, -.1, .052, .075, .17, .03, 3, [.88, .88, .88], .8); ball(l, 0, 0, .052, .046, 3, WHITE, 1, 1, .7, 7); } } }
     const wp = part(8, 0, -.21, .02);
-    if (o.wp === 1 || o.wp === 2) { const L = o.wp === 2 ? .8 : .52 + (o.wl || 0) * .035, bw = o.wp === 2 ? .12 : .075; box(wp, 0, 0, .1 + L / 2, .028, bw, L, 4); box(wp, 0, 0, .1 + L / 2, .04, bw * .3, L, 4, [1.25, 1.25, 1.25]); box(wp, 0, 0, .1 + L + .04, .028, bw, .1, 4, WHITE, 1, .05); box(wp, 0, 0, .08, .05, .24, .045, 8, GOLD); box(wp, 0, 0, -.02, .04, .04, .15, 8, WOOD); ball(wp, 0, 0, -.11, .035, o.gem ? 6 : 8, o.gem ? [1.4, 1.4, 1.4] : GOLD, 1, 1, 1, 6); }
+    if (o.wp === 1 || o.wp === 2) { const L = o.wp === 2 ? .8 : .52 + (o.wl || 0) * .035, bw = o.wp === 2 ? .12 : .078;
+      SM = false; horiz(wp, 0, 0, .1 + L / 2, [[.016, -L / 2], [.016, L * .28], [.011, L * .42], [0, L / 2 + .06]], 4, 4, WHITE, bw / .032); box(wp, 0, 0, .1 + L * .42, .036, bw * .22, L * .8, 4, [1.3, 1.3, 1.3]); SM = true;
+      box(wp, 0, 0, .085, .05, .27, .042, 8, GOLD); for (const s of [1, -1]) ball(wp, 0, s * .14, .085, .032, 8, GOLD, 1, 1, 1, 6);
+      horiz(wp, 0, 0, -.02, [[.02, -.075], [.025, 0], [.02, .075]], 7, 8, WOOD, 1); ball(wp, 0, 0, -.115, .038, o.gem ? 6 : 8, o.gem ? [1.4, 1.4, 1.4] : GOLD, 1, 1, 1, 7); }
     else if (o.wp === 3) { lathe(wp, 0, -.35, 0, [[.02, 0], [.022, 1.05]], 6, 8, WOOD); ball(wp, 0, .78, 0, .075, 6, [1.4, 1.4, 1.4], 1, 1, 1, 7); for (let i = 0; i < 3; i++) box(wp, Math.cos(i * 2.1) * .07, .72, Math.sin(i * 2.1) * .07, .03, .12, .03, 8, GOLD, .3); }
     else if (o.wp === 4) { lathe(wp, 0, 0, 0, [[.02, -.1], [.022, .0]], 6, 8, WOOD); box(wp, 0, 0, .17, .035, .035, .42, 8, WOOD); box(wp, 0, 0, .36, .13, .13, .18, 4); }
     else if (o.wp === 5) { box(wp, 0, 0, .2, .028, .05, .34, 4); box(wp, 0, 0, .06, .04, .14, .03, 7); }
     else if (o.wp === 6) { lathe(wp, 0, -.4, 0, [[.02, 0], [.02, .9]], 6, 8, WOOD); box(wp, 0, .4, .1, .02, .26, .22, 4, WHITE, 1, .2); }
     const sd = part(7, 0, -.1, 0);
-    if (o.shield) { lathe(sd, .085, -.04, .0, [[.0, -.2], [.13, -.1], [.17, .08], [.16, .17], [0, .19]], 8, 5, WHITE, .16, 1); ball(sd, .1, 0, 0, .05, 8, GOLD, .6, 1, 1, 6); }
+    if (o.shield) { lathe(sd, .08, -.04, .0, [[.0, -.25], [.1, -.17], [.175, -.02], [.185, .12], [.17, .19], [0, .2]], 9, 8, [.62, .5, .2], .12, 1); lathe(sd, .09, -.04, .0, [[.0, -.215], [.085, -.145], [.15, -.02], [.158, .11], [.145, .165], [0, .172]], 9, 5, WHITE, .14, 1); ball(sd, .108, -.02, 0, .05, 8, GOLD, .6, 1, 1, 7); box(sd, .108, -.02, 0, .012, .26, .035, 5, [1.3, 1.3, 1.3]); box(sd, .108, .02, 0, .012, .035, .22, 5, [1.3, 1.3, 1.3]); }
     const cp = part(1, 0, .385, -.105 * W);
-    if (o.cape) { box(cp, 0, -.3, -.025, .3 * W, .6, .025, 6, WHITE, .72, 1); box(cp, 0, -.0, -.01, .3 * W, .05, .06, 6, [.8, .8, .8]); }
+    if (o.cape) { for (let i = -1; i <= 1; i++) box(cp, i * .1 * W, -.3, -.03 + Math.abs(i) * .022, .115 * W, .62, .03, 6, i ? [.9, .9, .9] : WHITE, .78, 1); box(cp, 0, -.0, -.01, .32 * W, .055, .07, 6, [.78, .78, .78]); for (const s of [1, -1]) ball(cp, s * .13 * W, .0, .05, .028, 8, GOLD, 1, 1, 1, 6); }
     SM = sm0;
-    return HC[key] = model(P, animHuman);
+    const M = HC[key] = model(P, animHuman); if (!LOW) M.lowF = () => { LOW = true; try { return human(o); } finally { LOW = false; } };
+    return M;
   }
   function animHuman(P, st, now) {
     const t = now / 1000 + (st.seed || 0); P[0].s = .9;
@@ -190,6 +245,7 @@ const M3D = (() => {
   const toward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   function add(mdl, sp, ang, scale, palette, st, o) {
     const c = TP.cell(); if (c) c.model = true;
+    if (mdl.lowF && scale < 1.7) { const dx = sp.x - me.x, dz = sp.z - me.y; if (dx * dx + dz * dz > 30) mdl = mdl.lo || (mdl.lo = mdl.lowF()); }
     const I = { m: mdl, x: sp.x, z: sp.z, up: sp.up, a: ang, s: scale, pal: palette, st: st || {}, flash: 0, alpha: 1, W: null };
     if (o) Object.assign(I, o); inst.push(I); return I;
   }
@@ -223,9 +279,9 @@ const M3D = (() => {
   }
   function use(env) {
     gl.useProgram(prog); for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i); for (const n of ['p', 'n', 'c', 'e']) gl.enableVertexAttribArray(A[n]);
-    gl.uniformMatrix4fv(U.m, false, env.M); gl.uniform3fv(U.sun, env.world ? env.SUN.slice(0, 3) : [.25, .85, .45]); gl.uniform1f(U.t, (env.now / 1000) % 1000); gl.uniform3fv(U.fog, env.fog); gl.uniform3fv(U.eye, env.eye); gl.uniform1f(U.by, -99); gl.uniform3f(U.shv, 0, 0, 0); gl.uniform2fv(U.fr, env.fr); gl.uniform4fv(U.cut, env.cutv);
+    gl.uniformMatrix4fv(U.m, false, env.M); gl.uniform3fv(U.sun, env.world ? env.SUN.slice(0, 3) : [.25, .85, .45]); gl.uniform1f(U.t, (env.now / 1000) % 1000); gl.uniform3fv(U.fog, env.fog); gl.uniform3fv(U.eye, env.eye); gl.uniform1f(U.by, -99); gl.uniform3f(U.shv, 0, 0, 0); gl.uniform1fv(U.gs, Z9); gl.uniform2fv(U.fr, env.fr); gl.uniform4fv(U.cut, env.cutv);
   }
-  let curVbo = null;
+  let curVbo = null; const Z9 = new Float32Array(9);
   function bind(vbo) { if (curVbo === vbo) return; curVbo = vbo; gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.vertexAttribPointer(A.p, 3, gl.FLOAT, false, 44, 0); gl.vertexAttribPointer(A.n, 3, gl.FLOAT, false, 44, 12); gl.vertexAttribPointer(A.c, 3, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(A.e, 2, gl.FLOAT, false, 44, 36); }
   X.bind = bind; X.U = U;
   const ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -248,7 +304,7 @@ const M3D = (() => {
     use(env); curVbo = null; gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     if (X.sceneDraw) X.sceneDraw(env);
     for (const I of inst) {
-      gl.uniform4f(U.fx, I.flash || 0, 0, I.alpha == null ? 1 : I.alpha, 0); gl.uniform1f(U.by, I.h - (I.up || 0)); bind(I.m.vbo); gl.uniform3fv(U.pal, I.pal);
+      gl.uniform4f(U.fx, I.flash || 0, 0, I.alpha == null ? 1 : I.alpha, 0); gl.uniform1f(U.by, I.h - (I.up || 0)); bind(I.m.vbo); gl.uniform3fv(U.pal, I.pal); gl.uniform1fv(U.gs, I.gloss || Z9);
       for (let i = 0; i < I.m.parts.length; i++) { const pt = I.m.parts[i]; if (!pt.n) continue; gl.uniformMatrix4fv(U.w, false, I.W.subarray(i * 16, i * 16 + 16)); gl.drawArrays(gl.TRIANGLES, pt.off, pt.n); }
     }
     inst = []; X.trackFlip();
@@ -256,7 +312,7 @@ const M3D = (() => {
   X.claims = () => false;
 
   // ---------- Ritter (Spieler, Mitspieler, Wachen) ----------
-  const FACEA = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+  const FACEA = [0, Math.PI / 2, Math.PI, -Math.PI / 2], KG0 = new Float32Array([0, 0, 0, .45, .8, .35, 0, 0, 0]), KG1 = new Float32Array([0, .3, .12, .5, .8, .4, 0, 0, 0]);
   const _knight = drawKnight;
   drawKnight = function (Xp, Yp, z, o, now) {
     if (!active()) return _knight.apply(this, arguments);
@@ -268,6 +324,7 @@ const M3D = (() => {
     const dir = k === 'me' ? me.dir : (o.dir || 0), key = k === 'me' ? me : (c.it.p || c.it.n || c.it.v || null);
     const a = heading(key, sp.x, sp.z, FACEA[dir] || 0);
     const I = add(mdl, sp, a, 1.0 * z * sp.s, pal('#e8b98a', Ar, legC, Hm, B, S, Cp, '#2b2018'), { moving: o.moving, swingAt: o.swingAt, whirlAt: o.whirlAt, dead: o.dead, seed: o.seed || 0, shield: true, ride: k === 'me' ? me.riding : !!o.rd || (c.it.p && c.it.p.rd) });
+    I.gloss = (o.a || 0) >= 1 ? KG1 : KG0;
     if (o.ghost) I.alpha = .5;
   };
   const _peasant = drawPeasant;
@@ -286,7 +343,7 @@ const M3D = (() => {
 (() => {
   if (!M3D.ok) return;
   const { box, lathe, ball, horiz } = M3D.geo, { builder, model, pal, rgb, dim, add, heading, toward, human } = M3D, WHITE = [1, 1, 1], GOLD = [.85, .7, .29];
-  const C = {}, memo = (k, o, f) => { const key = k + JSON.stringify(o); if (C[key]) return C[key]; const sm = M3D.geo.smooth(true); try { return C[key] = f(); } finally { M3D.geo.smooth(sm); } };
+  const C = {}, memo = (k, o, f) => { const lw = M3D.geo.low(), key = k + JSON.stringify(o) + (lw ? '~' : ''); if (C[key]) return C[key]; const sm = M3D.geo.smooth(true); try { const M = C[key] = f(); if (!lw) M.lowF = () => { M3D.geo.low(true); try { return memo(k, o, f); } finally { M3D.geo.low(false); } }; return M; } finally { M3D.geo.smooth(sm); } };
   // Farbplätze Tiere: 0 Fell, 1 Bauch, 2 Akzent, 3 dunkel, 6 Augen-Glühen
   // ---------- Vierbeiner: 0 Wurzel, 1 Rumpf, 2 Kopf, 3-6 Beine, 7 Schweif, 8/9 Flügel ----------
   function quad(o) {
@@ -613,17 +670,38 @@ const M3D = (() => {
   }
   // ---------- Urformen (um den Fußpunkt gebaut, Farben fest eingebacken) ----------
   const S8 = 8;
+  const hsh = (n, seed) => { const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const mixc = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+  const RB = [[.6, -.62], [1, -.1], [.88, .42], [.5, .8]], RR = [[1, 0], [1.06, .32], [.8, .7], [.42, .94]];
+  // Unregelmäßiger Klumpen (Laub, Fels): Ringe aus Punkten, jeder Punkt etwas verschoben, jede Fläche leicht anders getönt
+  function clump(a, cx, cy, cz, rx, ry, cTop, cBot, seed, sw, rings, y0, y1, seg, jit) {
+    const T = M3D.geo.tri; rings = rings || RB; seg = seg || 7; jit = jit == null ? .34 : jit; if (y0 == null) { y0 = -.86; y1 = .96; }
+    const P = rings.map((rg, k) => { const row = []; for (let j = 0; j < seg; j++) { const an = (j + k * .5) / seg * Math.PI * 2 + seed, f = 1 + (hsh(k * 17 + j, seed) - .5) * jit; row.push([cx + Math.cos(an) * rg[0] * rx * f, cy + (rg[1] + (hsh(k * 31 + j + 5, seed) - .5) * .16 * (k ? 1 : 0)) * ry, cz + Math.sin(an) * rg[0] * rx * f]); } return row; });
+    const o = [cx, cy + (y0 + y1) * ry * .5, cz], bot = [cx, cy + y0 * ry, cz], top = [cx, cy + y1 * ry, cz]; let fi = 0;
+    const face = (p, q, r) => { const t = Math.min(1, Math.max(0, ((p[1] + q[1] + r[1]) / 3 - bot[1]) / (top[1] - bot[1]))), k = .93 + hsh(fi++, seed + 3) * .15, c = mixc(cBot, cTop, t * t * (3 - 2 * t)); T(a, p, q, r, o, [c[0] * k, c[1] * k, c[2] * k], S8, sw); };
+    const n = P.length;
+    for (let j = 0; j < seg; j++) { const j1 = (j + 1) % seg; if (y0 < rings[0][1] - .01) face(bot, P[0][j], P[0][j1]); face(top, P[n - 1][j], P[n - 1][j1]); for (let k = 0; k < n - 1; k++) { face(P[k][j], P[k][j1], P[k + 1][j]); face(P[k][j1], P[k + 1][j1], P[k + 1][j]); } }
+  }
   function tree(C, v) {
-    const a = [], H = Math.max(1.3, C.h), R = Math.min(.95, Math.max(.45, C.w * .46)), th = H * .42;
-    lathe(a, 0, 0, 0, [[.13, 0], [.09, th * .5], [.075, th + .1]], 6, S8, C.trunk);
-    const n = 3 + (v % 2), sw = .05;
-    for (let i = 0; i < n; i++) { const an = i * 2.4 + v, r = R * (i === 0 ? .78 : .56 + (i % 2) * .08), ox = i === 0 ? 0 : Math.cos(an) * R * .42, oz = i === 0 ? 0 : Math.sin(an) * R * .42, y = i === 0 ? H - r * .85 : th + r * .55 + (i % 2) * .12; lathe(a, ox, y, oz, [[0, -r * .8], [r * .8, -r * .5], [r, 0], [r * .72, r * .55], [0, r * .9]], 6, S8, dim(i === 0 ? C.b[0] : C.b[2 + (i % 2)], .94 + (i % 3) * .05), 1, 1, sw, i * .5); }
+    const a = [], H = Math.max(1.3, C.h), R = Math.min(.95, Math.max(.45, C.w * .46)), th = H * .42, tk = C.trunk;
+    lathe(a, 0, 0, 0, [[.21, 0], [.13, .1], [.095, th * .5], [.08, th + .15]], 6, S8, tk, 1, 1, 0, v);
+    for (let i = 0; i < 3; i++) { const an = i * 2.1 + v * 1.7; box(a, Math.cos(an) * .15, .035, Math.sin(an) * .15, .1 + Math.abs(Math.cos(an)) * .16, .07, .1 + Math.abs(Math.sin(an)) * .16, S8, dim(tk, .86)); }
+    const n = 3 + (v % 2), sw = .05, top = dim(C.b[0], 1.1), bot = dim(C.b[3] || C.b[2], .78);
+    for (let i = 0; i < n; i++) {
+      const an = i * 2.4 + v, r = R * (i === 0 ? .8 : .56 + (i % 2) * .08), ox = i === 0 ? 0 : Math.cos(an) * R * .46, oz = i === 0 ? 0 : Math.sin(an) * R * .46, y = i === 0 ? H - r * .82 : th + r * .5 + (i % 2) * .14;
+      if (i) box(a, ox * .5, th + (y - th) * .3, oz * .5, .05 + Math.abs(ox) * .9, .05, .05 + Math.abs(oz) * .9, S8, dim(tk, .9));
+      clump(a, ox, y, oz, r, r * .86, i === 0 ? top : dim(top, .93), bot, v * 3 + i * 7, sw);
+    }
     return a;
   }
   function pine(C, v) {
-    const a = [], H = Math.max(1.4, C.h), R = Math.min(.8, Math.max(.4, C.w * .46)), th = H * .22;
-    lathe(a, 0, 0, 0, [[.1, 0], [.07, th + .15]], 6, S8, C.trunk);
-    for (let i = 0; i < 4; i++) { const y = th + (H - th) * i / 4.4, r = R * (1 - i * .2), hh = (H - th) * .42; lathe(a, 0, y, 0, [[r, 0], [r * .45, hh * .55], [0, hh]], 7, S8, dim(C.b[Math.max(0, 3 - i)], .95 + (i % 2) * .06), 1, 1, .035, i * .4 + v); }
+    const a = [], T = M3D.geo.tri, H = Math.max(1.4, C.h), R = Math.min(.8, Math.max(.4, C.w * .46)), th = H * .2;
+    lathe(a, 0, 0, 0, [[.15, 0], [.09, .1], [.065, th + .2]], 6, S8, C.trunk);
+    for (let i = 0; i < 5; i++) {
+      const y = th + (H - th) * i / 5.6, r = R * (1 - i * .175), hh = (H - th) * (i === 4 ? .34 : .4), col = C.b[Math.max(0, 3 - Math.floor(i * .8))], ap = [0, y + hh, 0], ce = [0, y + .06, 0], ring = [];
+      for (let j = 0; j < 8; j++) { const an = j / 8 * Math.PI * 2 + i * .45 + v, long = j % 2, rr = r * (long ? 1 : .68) * (.92 + hsh(i * 9 + j, v) * .16); ring.push([Math.cos(an) * rr, y - (long ? r * .1 : 0), Math.sin(an) * rr]); }
+      for (let j = 0; j < 8; j++) { const p = ring[j], q = ring[(j + 1) % 8]; T(a, ap, p, q, [0, y + hh * .3, 0], dim(col, j % 2 ? 1.06 : .9), S8, .035); T(a, ce, p, q, [0, y + 2, 0], dim(col, .58), S8, .035); }
+    }
     return a;
   }
   function palm(C, v) {
@@ -646,18 +724,18 @@ const M3D = (() => {
     return a;
   }
   function rock(C, v) {
-    const a = [], R = Math.max(.24, C.w * .46), H = Math.max(.2, C.h * .8);
-    const jit = k => .82 + ((v * 37 + k * 53) % 11) / 30;
-    lathe(a, 0, 0, 0, [[R * jit(1), 0], [R * 1.02 * jit(2), H * .35], [R * .78 * jit(3), H * .75], [R * .3, H]], 6, S8, C.b[3] || C.main, 1, .85, 0, v);
-    lathe(a, R * .5, 0, R * .3, [[R * .45, 0], [R * .4, H * .3], [0, H * .5]], 5, S8, dim(C.b[2] || C.main, 1.08), 1, 1, 0, v * 2);
+    const a = [], R = Math.max(.24, C.w * .46), H = Math.max(.2, C.h * .8), m = C.b[3] || C.main, l = dim(C.b[2] || C.main, 1.1);
+    clump(a, 0, 0, 0, R, H, l, dim(m, .8), v * 5 + 1, 0, RR, 0, 1, 6, .42);
+    clump(a, R * .62, 0, R * .34, R * .46, H * .5, l, dim(m, .78), v * 5 + 2, 0, RR, 0, 1, 5, .4);
+    clump(a, -R * .5, 0, R * .55, R * .26, H * .26, l, dim(m, .78), v * 5 + 3, 0, RR, 0, 1, 5, .4);
     // obere Flächen in der oberen Farbe (Schnee, Moos)
-    for (let i = 0; i < a.length; i += 11) if (a[i + 4] > .55) { const t = C.b[0]; a[i + 6] = t[0]; a[i + 7] = t[1]; a[i + 8] = t[2]; }
+    for (let i = 0; i < a.length; i += 11) if (a[i + 4] > .62) { const t = C.b[0], k = .94 + hsh(i, v) * .1; a[i + 6] = t[0] * k; a[i + 7] = t[1] * k; a[i + 8] = t[2] * k; }
     return a;
   }
   function bush(C, v, berry) {
-    const a = [], R = Math.max(.26, C.w * .42);
-    for (let i = 0; i < 3; i++) { const an = i * 2.1 + v, r = R * (i ? .62 : .8); lathe(a, i ? Math.cos(an) * R * .45 : 0, r * .7, i ? Math.sin(an) * R * .45 : 0, [[r * .7, -r * .7], [r, -r * .1], [r * .7, r * .5], [0, r * .8]], 6, S8, dim(C.b[i ? 2 : 1], .95 + i * .05), 1, 1, .02, i); }
-    if (berry) for (let i = 0; i < 6; i++) { const an = i * 1.1 + v; box(a, Math.cos(an) * R * .7, R * (.5 + (i % 3) * .25), Math.sin(an) * R * .7, .07, .07, .07, S8, dim(C.acc, 1.1)); }
+    const a = [], R = Math.max(.26, C.w * .42), top = dim(C.b[1], 1.1), bot = dim(C.b[3] || C.b[2], .74);
+    for (let i = 0; i < 4; i++) { const an = i * 2.1 + v, r = R * (i ? .58 : .78); clump(a, i ? Math.cos(an) * R * .5 : 0, r * .62, i ? Math.sin(an) * R * .5 : 0, r, r * .8, top, bot, v * 3 + i * 5, .02, RB, -.8, .96, 6); }
+    if (berry) for (let i = 0; i < 7; i++) { const an = i * .95 + v; ball(a, Math.cos(an) * R * .74, R * (.42 + (i % 3) * .27), Math.sin(an) * R * .74, .045, S8, dim(C.acc, 1.12), 1, 1, 1, 5); }
     return a;
   }
   function stump(C) { const a = []; lathe(a, 0, 0, 0, [[.2, 0], [.16, .1], [.15, .26]], 7, S8, C.trunk || C.main); lathe(a, 0, .262, 0, [[0, 0], [.13, 0]], 7, S8, dim(C.b[0] || C.main, 1.15)); return a; }
@@ -675,6 +753,14 @@ const M3D = (() => {
     T(a, A, D, E, o, wall, S8, 0); T(a, Cc, B, F, o, wall, S8, 0); T(a, A, B, Cc, [cx, 9, cz], dim(wall, .7), S8, 0); T(a, A, Cc, D, [cx, 9, cz], dim(wall, .7), S8, 0);
     for (let i = 1; i < 4; i++) { const k = i / 4, y = wh - .04 + rh * (1 - k) + .012, zz = cz + (z1 + ez - cz) * k; box(a, cx, y, zz + .01, x1 - x0 + ex * 2, .025, .03, S8, dim(roof, .78)); }
     box(a, cx + .8, wh + rh * .75, cz - .3, .26, .6, .26, S8, [.5, .47, .45]); box(a, cx + .8, wh + rh * .75 + .32, cz - .3, .32, .06, .32, S8, [.38, .36, .35]);
+    // Feinheiten: Dachreihen hinten, First, Türrahmen, Stufe, Fensterläden, Blumenkästen, Balken an den Seiten
+    for (let i = 1; i < 4; i++) { const k = i / 4, y = wh - .04 + rh * (1 - k) + .012, zz = cz - (cz - z0 + ez) * k; box(a, cx, y, zz - .01, x1 - x0 + ex * 2, .025, .03, S8, dim(roof, .7)); }
+    box(a, cx, wh + rh + .01, cz, x1 - x0 + ex * 2 + .04, .06, .08, S8, dim(roof, .62));
+    for (const zz of [z0 - ez, z1 + ez]) { for (const xx of [x0 - ex - .012, x1 + ex + .012]) { const p = [xx, wh - .06, zz], q = [xx, wh + rh - .02, cz], p2 = [xx, wh + .02, zz], q2 = [xx, wh + rh + .06, cz]; T(a, p, q, q2, [cx, 1, cz], beam, S8, 0); T(a, p, q2, p2, [cx, 1, cz], beam, S8, 0); } }
+    box(a, cx, .37, z1 + .015, .46, .7, .04, S8, beam); box(a, cx, .36, z1 + .03, .36, .62, .04, S8, [.42, .27, .15]); for (const dx of [-.09, .09]) box(a, cx + dx, .36, z1 + .052, .012, .6, .01, S8, [.3, .18, .1]); box(a, cx + .12, .36, z1 + .06, .04, .05, .02, S8, [.9, .75, .3]);
+    box(a, cx, .04, z1 + .16, .6, .08, .3, S8, [.52, .52, .54]);
+    for (const x of [cx - .95, cx + .95]) { for (const sg of [1, -1]) box(a, x + sg * .29, .62, z1 + .03, .12, .36, .03, S8, dim(roof, .8)); box(a, x, .4, z1 + .07, .44, .08, .1, S8, [.4, .27, .16]); for (let i = -1; i <= 1; i++) { box(a, x + i * .13, .47, z1 + .07, .09, .07, .08, S8, [.3, .55, .25]); box(a, x + i * .13, .52, z1 + .08, .05, .05, .05, S8, i ? [.95, .8, .3] : [.9, .35, .4]); } }
+    for (const xx of [x0 - .005, x1 + .005]) { for (const zz of [z0, z1, cz]) box(a, xx, wh / 2, zz, .03, wh, .08, S8, beam); box(a, xx, wh - .04, cz, .03, .08, z1 - z0, S8, beam); box(a, xx, wh + rh * .45, cz, .03, .22, .2, S8, [.55, .78, .95]); box(a, xx + (xx < cx ? -.01 : .01), wh + rh * .45, cz, .03, .26, .03, S8, beam); }
     return a;
   }
   // ---------- Gegenstände ----------
