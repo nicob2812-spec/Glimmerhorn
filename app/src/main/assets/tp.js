@@ -18,11 +18,11 @@ const TP = (() => {
   if (gl) {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('shader', gl.getShaderInfoLog(o)); return o; };
     const mk = (v, f) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, v)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(pr); return gl.getProgramParameter(pr, gl.LINK_STATUS) ? pr : null; };
-    prog = mk('attribute vec3 p;attribute vec2 uv;attribute vec3 a;uniform mat4 m;uniform float t;varying vec2 vU;varying vec2 vA;varying float vD;void main(){vec3 q=p;q.x+=sin(t*1.3+p.x*.7+p.z*.3)*.05*a.y;gl_Position=m*vec4(q,1.);vU=uv;vA=a.xz;vD=gl_Position.w;}',
-      'precision mediump float;uniform sampler2D tx;uniform vec3 fog;uniform vec2 fr;uniform vec4 cut;uniform vec2 fl;varying vec2 vU;varying vec2 vA;varying float vD;void main(){vec4 c=texture2D(tx,vU);if(c.a<.3)discard;float ck=mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.);if(fl.y>.5){gl_FragColor=vec4(0.,0.,0.,.3);return;}if(vA.y<.99&&ck<1.)discard;if(fl.x>.5&&vD<cut.w&&distance(gl_FragCoord.xy,cut.xy)<cut.z*(ck<1.?1.:.82))discard;float f=clamp((vD-fr.x)/(fr.y-fr.x),0.,1.);gl_FragColor=vec4(mix(c.rgb*vA.x,fog*c.a,f),c.a);}');
+    prog = mk('attribute vec3 p;attribute vec2 uv;attribute vec3 a;uniform mat4 m;uniform float t;uniform mediump vec4 gd;varying vec2 vU;varying vec2 vA;varying float vD;varying vec2 vG;void main(){vec3 q=p;q.x+=sin(t*1.3+p.x*.7+p.z*.3)*.05*a.y;gl_Position=m*vec4(q,1.);vU=uv;vA=a.xz;vD=gl_Position.w;vG=p.xz-gd.xy;}',
+      'precision mediump float;\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nvarying highp vec2 vG;\n#else\nvarying vec2 vG;\n#endif\nuniform sampler2D tx;uniform sampler2D nz;uniform vec4 gd;uniform vec4 wv;uniform vec3 fog;uniform vec2 fr;uniform vec4 cut;uniform vec2 fl;varying vec2 vU;varying vec2 vA;varying float vD;void main(){vec4 c=texture2D(tx,vU);if(c.a<.3)discard;float ck=mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.);if(fl.y>.5){gl_FragColor=vec4(0.,0.,0.,.3);return;}if(vA.y<.99&&ck<1.)discard;if(fl.x>.5&&vD<cut.w&&distance(gl_FragCoord.xy,cut.xy)<cut.z*(ck<1.?1.:.82))discard;float f=clamp((vD-fr.x)/(fr.y-fr.x),0.,1.);vec3 col=c.rgb*vA.x;if(gd.z>.5){float isW=smoothstep(.06,.16,c.b-max(c.r,c.g))*gd.w;if(isW>.5){float r=texture2D(nz,vG*.42+wv.xy).r+texture2D(nz,vG*.6+wv.zw).g;col=col*(.8+.28*r)+vec3(.85,.93,1.)*smoothstep(1.4,1.66,r)*.3;}else{vec4 n=texture2D(nz,vG*.9);col*=.84+.3*n.r+.22*(texture2D(nz,vG*4.3).b-.5)-.12*n.g*n.g;}}gl_FragColor=vec4(mix(col,fog*c.a,f),c.a);}');
     if (!prog) gl = null;
     else {
-      for (const n of ['m', 't', 'tx', 'fog', 'fr', 'cut', 'fl']) loc[n] = gl.getUniformLocation(prog, n); for (const n of ['p', 'uv', 'a']) loc[n] = gl.getAttribLocation(prog, n); vbuf = gl.createBuffer();
+      for (const n of ['m', 't', 'tx', 'fog', 'fr', 'cut', 'fl', 'gd', 'wv', 'nz']) loc[n] = gl.getUniformLocation(prog, n); for (const n of ['p', 'uv', 'a']) loc[n] = gl.getAttribLocation(prog, n); vbuf = gl.createBuffer();
       // Körper-Programm: jede Figur und jedes Ding ist ein Kasten, in dem der Strahl durch einen aus dem Pixelbild
       // aufgeblasenen (Figuren) oder um die Achse gedrehten (Bäume, Felsen) Körper läuft.
       const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); FD = !!gl.getExtension('EXT_frag_depth');
@@ -290,6 +290,21 @@ const TP = (() => {
     }
   };
   // ---------- 3D zeichnen ----------
+  // Rauschbild für Oberflächen (Boden, Wasser, Stoff, Holz, Stein): einmal erzeugt, liegt auf Textur-Platz 1
+  let nzTex = null;
+  function noiseTex() {
+    if (!nzTex) {
+      const N = 128, d = new Uint8Array(N * N * 4); let sd = 1234567; const rnd = () => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+      const lay = (c, cell) => { const g = N / cell, v = new Float32Array(g * g); for (let i = 0; i < g * g; i++) v[i] = rnd(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const fx = x / cell, fy = y / cell, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), a = v[y0 % g * g + x0 % g], b = v[y0 % g * g + (x0 + 1) % g], e = v[(y0 + 1) % g * g + x0 % g], h = v[(y0 + 1) % g * g + (x0 + 1) % g]; d[(y * N + x) * 4 + c] += ((a + (b - a) * sx) * (1 - sy) + (e + (h - e) * sx) * sy) * (cell === 1 ? 70 : 255 / 2.2); } };
+      for (let c = 0; c < 3; c++) { lay(c, 16); lay(c, 4); lay(c, 1); } for (let i = 3; i < d.length; i += 4) d[i] = 255;
+      nzTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nzTex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    } else { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nzTex); }
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  T.noiseTex = noiseTex;
   const texs = new WeakMap();
   function texOf(src, fresh, linear) {
     let t = texs.get(src);
@@ -348,7 +363,7 @@ const TP = (() => {
   function useSimple(now, fog, cutv) {
     gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, vbuf); for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
     gl.enableVertexAttribArray(loc.p); gl.enableVertexAttribArray(loc.uv); gl.enableVertexAttribArray(loc.a);
-    gl.uniformMatrix4fv(loc.m, false, M); gl.uniform1f(loc.t, (now / 1000) % 1000); gl.uniform1i(loc.tx, 0); gl.uniform3fv(loc.fog, fog); gl.uniform2f(loc.fr, dist + RAD * .45, dist + RAD - 3.5); gl.uniform4fv(loc.cut, cutv); gl.uniform2f(loc.fl, 0, 0);
+    gl.uniformMatrix4fv(loc.m, false, M); gl.uniform1f(loc.t, (now / 1000) % 1000); gl.uniform1i(loc.tx, 0); gl.uniform3fv(loc.fog, fog); gl.uniform2f(loc.fr, dist + RAD * .45, dist + RAD - 3.5); gl.uniform4fv(loc.cut, cutv); gl.uniform2f(loc.fl, 0, 0); gl.uniform4f(loc.gd, 0, 0, 0, 0); gl.uniform1i(loc.nz, 1);
   }
   let fv = new Float32Array(18 * 30 * 256);
   function drawVol(arr) {
@@ -381,13 +396,15 @@ const TP = (() => {
       gl.uniform2f(loc.fr, dist + RAD * .45, dist + RAD - 3.5);
     }
     // Boden
-    texOf(G, true, true);
+    texOf(G, true, true); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    { const tt = now / 1000; noiseTex(); gl.uniform4f(loc.gd, Math.floor(me.x / 64) * 64, Math.floor(me.y / 64) * 64, 1, scene === 'world' ? 1 : 0); gl.uniform4f(loc.wv, (tt * .021) % 1, (tt * .013) % 1, (-tt * .017) % 1, (tt * .019) % 1); }
     const X0 = bx0, X1 = bx0 + NT, Z0 = by0, Z1 = by0 + NT;
     if (scene === 'world') {
       groundMesh(); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf);
       gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(loc.a, 3, gl.FLOAT, false, 32, 20); gl.drawArrays(gl.TRIANGLES, 0, NT * NT * 6);
       gl.bindBuffer(gl.ARRAY_BUFFER, vbuf); gl.disable(gl.DEPTH_TEST);
     } else drawArr([X0, 0, Z0, 0, 0, 1, 0, 1, X1, 0, Z0, 1, 0, 1, 0, 1, X0, 0, Z1, 0, 1, 1, 0, 1, X1, 0, Z0, 1, 0, 1, 0, 1, X1, 0, Z1, 1, 1, 1, 0, 1, X0, 0, Z1, 0, 1, 1, 0, 1]);
+    gl.uniform4f(loc.gd, 0, 0, 0, 0);
     // Schatten der Figuren, nach Sonnenstand auf den Boden gelegt
     const tnx = NZ, tnz = -NX;
     if (bills.length) {

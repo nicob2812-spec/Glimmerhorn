@@ -18,7 +18,7 @@ function x22() { const sb = me.v20.sb; if (!sb.x22 || typeof sb.x22 !== 'object'
     } catch (e) {}
     return r;
   };
-  setTimeout(() => { try { if (!local.get('news28') && lvlInfo(me.xp).l >= 2) addSys('Neu in 1.0.28: Feinere 3D-Modelle. Runde Formen, Hände, Stiefel, Rüstungsteile, Glanz auf Metall, schönere Bäume, Felsen und Häuser.'); local.set('news28', 1); } catch (e) {} }, 6000);
+  setTimeout(() => { try { if (!local.get('news29') && lvlInfo(me.xp).l >= 2) addSys('Neu in 1.0.29: Weicher Boden mit Struktur, dichtes Gras, bewegtes Wasser, Oberflächen mit Maserung, neue Palmen, Dungeon-Eingänge und Erzadern als 3D-Modelle.'); local.set('news29', 1); } catch (e) {} }, 6000);
 }
 
 // ---------- Pfeil nach oben an Teilen, die besser sind als das Angelegte ----------
